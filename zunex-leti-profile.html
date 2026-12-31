@@ -57,6 +57,12 @@
     border:1px solid #ffd700; color:#ffd700;
     box-shadow:0 0 14px rgba(255,215,0,.35);
   }
+  .voice-btn {
+    margin-top:10px;
+    background:linear-gradient(135deg,#6b21a8,#1d4ed8);
+    border:1px solid #a855f7; color:#fff;
+    box-shadow:0 0 14px rgba(168,85,247,.45);
+  }
   .msg { text-align:center; font-size:13px; color:#ff6b9d; margin-top:10px; min-height:18px; }
   .hidden { display:none; }
 </style>
@@ -82,6 +88,7 @@
     <input id="nickname" placeholder="Твой никнейм" maxlength="24">
     <input id="city" placeholder="Город" maxlength="40">
     <button class="btn" onclick="saveProfile()">Сохранить профиль</button>
+    <button class="btn voice-btn" onclick="location.href='zunex-leti-voice.html'">🎤 Голосовые комнаты</button>
     <button class="btn vip-btn" id="goHomeBtn" onclick="location.href='index.html'">На главную →</button>
     <button class="btn" style="margin-top:10px;background:#1a1a2e;box-shadow:none" onclick="logout()">Выйти</button>
     <div class="msg" id="profileMsg"></div>
@@ -206,7 +213,6 @@
     location.reload();
   }
 
-  // Автопроверка при открытии
   const saved = localStorage.getItem(STORAGE_KEY);
   if (saved) {
     try {
