@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ZUNEX LETI — Вход и профиль</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    background:#000; color:#fff;
+    font-family:-apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height:100dvh;
+    display:flex; align-items:center; justify-content:center;
+    padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+  }
+  body::before {
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background:
+      radial-gradient(circle at 20% 0%, rgba(155,0,255,0.28), transparent 45%),
+      radial-gradient(circle at 80% 100%, rgba(0,120,255,0.28), transparent 45%);
+  }
+  .card {
+    position:relative; z-index:1; width:100%; max-width:380px;
+    padding:26px 20px; border-radius:24px;
+    border:1px solid rgba(155,0,255,.45);
+    background:linear-gradient(135deg, rgba(25,0,50,.9), rgba(0,15,45,.9));
+    box-shadow:0 0 28px rgba(155,0,255,.3), inset 0 0 22px rgba(0,120,255,.15);
+  }
+  .logo {
+    text-align:center; font-size:24px; font-weight:800; letter-spacing:2px; margin-bottom:18px;
+    background:linear-gradient(90deg,#9b00ff,#00a2ff);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  }
+  .tabs { display:flex; gap:10px; margin-bottom:18px; }
+  .tab {
+    flex:1; padding:12px; border-radius:12px; text-align:center; font-weight:700; cursor:pointer;
+    border:1px solid rgba(155,0,255,.45); background:rgba(0,0,0,.35); color:#b9b9d6;
+  }
+  .tab.active {
+    background:linear-gradient(135deg,#9b00ff,#00a2ff); color:#fff;
+    box-shadow:0 0 14px rgba(155,0,255,.5);
+  }
+  input {
+    width:100%; padding:14px; margin-bottom:12px; border-radius:14px;
+    border:1px solid rgba(0,162,255,.5);
+    background:rgba(0,15,35,.85); color:#fff; font-size:15px; outline:none;
+  }
+  .btn {
+    width:100%; padding:15px; border-radius:14px; border:none; font-weight:800; font-size:16px;
+    background:linear-gradient(135deg,#9b00ff,#00a2ff); color:#fff; cursor:pointer;
+    box-shadow:0 0 18px rgba(155,0,255,.55);
+  }
+  .btn:active { transform:scale(.98); }
+  .vip-btn {
+    margin-top:10px;
+    background:linear-gradient(135deg,#3a2a00,#8a6b00);
+    border:1px solid #ffd700; color:#ffd700;
+    box-shadow:0 0 14px rgba(255,215,0,.35);
+  }
+  .msg { text-align:center; font-size:13px; color:#ff6b9d; margin-top:10px; min-height:18px; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">ZUNEX LETI</div>
+
+  <!-- Экран входа/регистрации -->
+  <div id="authView">
+    <div class="tabs">
+      <div class="tab active" id="tabLogin" onclick="switchTab('login')">Вход</div>
+      <div class="tab" id="tabRegister" onclick="switchTab('register')">Регистрация</div>
+    </div>
+    <input id="email" type="email" placeholder="Email">
+    <input id="password" type="password" placeholder="Пароль">
+    <button class="btn" id="submitBtn" onclick="submitAuth()">Войти</button>
+    <div class="msg" id="authMsg"></div>
+  </div>
+
+  <!-- Экран профиля -->
+  <div id="profileView" class="hidden">
+    <input id="nickname" placeholder="Твой никнейм" maxlength="24">
+    <input id="city" placeholder="Город" maxlength="40">
+    <button class="btn" onclick="saveProfile()">Сохранить профиль</button>
+    <button class="btn vip-btn" id="goHomeBtn" onclick="location.href='index.html'">На главную →</button>
+    <button class="btn" style="margin-top:10px;background:#1a1a2e;box-shadow:none" onclick="logout()">Выйти</button>
+    <div class="msg" id="profileMsg"></div>
+  </div>
+</div>
+
+<script>
+  const SUPABASE_URL = "https://azzjxbwbsvfufgjwkwuj.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_NWz5jy3ZlYOeZaDQJxWdUw_d8A2Hz-x";
+  const STORAGE_KEY = "sb-azzjxbwbsvfufgjwkwuj-auth-token";
+
+  let mode = "login";
+  let session = null;
+
+  function switchTab(m) {
+    mode = m;
+    document.getElementById("tabLogin").classList.toggle("active", m === "login");
+    document.getElementById("tabRegister").classList.toggle("active", m === "register");
+    document.getElementById("submitBtn").textContent = m === "login" ? "Войти" : "Зарегистрироваться";
+    document.getElementById("authMsg").textContent = "";
+  }
+
+  async function submitAuth() {
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value.trim();
+    const msg = document.getElementById("authMsg");
+    if (!email || !password) { msg.textContent = "Заполни email и пароль"; return; }
+
+    try {
+      const url = mode === "login"
+        ? `${SUPABASE_URL}/auth/v1/token?grant_type=password`
+        : `${SUPABASE_URL}/auth/v1/signup`;
+
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.textContent = data.msg || data.error_description || "Ошибка входа";
+        return;
+      }
+      if (data.access_token) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        session = data;
+        showProfile();
+      } else {
+        msg.textContent = "Аккаунт создан. Теперь войди.";
+        switchTab("login");
+      }
+    } catch (e) {
+      msg.textContent = "Ошибка сети";
+    }
+  }
+
+  async function showProfile() {
+    document.getElementById("authView").classList.add("hidden");
+    document.getElementById("profileView").classList.remove("hidden");
+
+    try {
+      const userId = session.user.id;
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${userId}&select=nickname,city`, {
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${session.access_token}`
+        }
+      });
+      const rows = await res.json();
+      if (rows[0]) {
+        document.getElementById("nickname").value = rows[0].nickname || "";
+        document.getElementById("city").value = rows[0].city || "";
+      }
+    } catch (e) {}
+  }
+
+  async function saveProfile() {
+    const nickname = document.getElementById("nickname").value.trim();
+    const city = document.getElementById("city").value.trim();
+    const msg = document.getElementById("profileMsg");
+    if (!nickname) { msg.textContent = "Введи никнейм"; return; }
+
+    const userId = session.user.id;
+    const headers = {
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${session.access_token}`,
+      "Content-Type": "application/json"
+    };
+
+    try {
+      const check = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${userId}&select=id`, { headers });
+      const exists = await check.json();
+
+      let res;
+      if (exists.length > 0) {
+        res = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${userId}`, {
+          method: "PATCH",
+          headers,
+          body: JSON.stringify({ nickname, city })
+        });
+      } else {
+        res = await fetch(`${SUPABASE_URL}/rest/v1/profiles`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ id: userId, nickname, city })
+        });
+      }
+
+      if (!res.ok) {
+        msg.textContent = "Ошибка сохранения: " + await res.text();
+        return;
+      }
+      msg.style.color = "#00e5ff";
+      msg.textContent = "Сохранено!";
+    } catch (e) {
+      msg.textContent = "Ошибка сети";
+    }
+  }
+
+  function logout() {
+    localStorage.removeItem(STORAGE_KEY);
+    location.reload();
+  }
+
+  // Автопроверка при открытии
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    try {
+      session = JSON.parse(saved);
+      if (session.access_token && session.user) showProfile();
+    } catch (e) {}
+  }
+</script>
+</body>
+</html>
