@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ZUNEX LETI — Голосовые комнаты</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    background:#000; color:#fff;
+    font-family:-apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height:100dvh; padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+  }
+  body::before {
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background:
+      radial-gradient(circle at 20% 0%, rgba(155,0,255,0.25), transparent 45%),
+      radial-gradient(circle at 80% 100%, rgba(0,120,255,0.25), transparent 45%);
+  }
+  .wrap { position:relative; z-index:1; padding-bottom:30px; }
+  header { display:flex; align-items:center; gap:12px; padding:18px 0 16px; }
+  .back {
+    width:40px; height:40px; border-radius:12px; border:1px solid rgba(155,0,255,.5);
+    background:rgba(30,0,60,.7); color:#00a2ff; font-size:20px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .title {
+    font-size:20px; font-weight:800;
+    background:linear-gradient(90deg,#9b00ff,#00a2ff);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  }
+  .create-box { display:flex; gap:10px; margin-bottom:20px; }
+  input {
+    flex:1; padding:14px; border-radius:14px; border:1px solid rgba(0,162,255,.5);
+    background:rgba(0,15,35,.8); color:#fff; font-size:15px; outline:none;
+  }
+  .btn {
+    padding:14px 18px; border-radius:14px; border:none; font-weight:700; cursor:pointer;
+    background:linear-gradient(135deg,#9b00ff,#00a2ff); color:#fff;
+    box-shadow:0 0 16px rgba(155,0,255,.5);
+  }
+  .rooms { display:flex; flex-direction:column; gap:12px; }
+  .room {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px; border-radius:16px;
+    border:1px solid rgba(155,0,255,.45);
+    background:linear-gradient(135deg, rgba(30,0,60,.85), rgba(0,20,60,.85));
+    box-shadow:0 0 18px rgba(155,0,255,.2);
+  }
+  .room-name { font-size:16px; font-weight:700; }
+  .empty { text-align:center; color:#8b8ba8; padding:30px 10px; font-size:14px; }
+  .enter { font-size:13px; color:#00e5ff; font-weight:700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <button class="back" onclick="location.href='index.html'">←</button>
+    <div class="title">Голосовые комнаты</div>
+  </header>
+
+  <div class="create-box">
+    <input id="roomName" placeholder="Название комнаты..." maxlength="30">
+    <button class="btn" onclick="createRoom()">Создать</button>
+  </div>
+
+  <div class="rooms" id="roomsList">
+    <div class="empty">Загрузка комнат...</div>
+  </div>
+</div>
+
+<script>
+  const SUPABASE_URL = "https://azzjxbwbsvfufgjwkwuj.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_NWz5jy3ZlYOeZaDQJxWdUw_d8A2Hz-x";
+
+  const raw = localStorage.getItem("sb-azzjxbwbsvfufgjwkwuj-auth-token");
+  if (!raw) location.href = "zunex-leti-profile.html";
+  const session = JSON.parse(raw);
+  const token = session.access_token;
+
+  async function loadRooms() {
+    const list = document.getElementById("roomsList");
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/voice_rooms?select=id,name`, {
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}` }
+      });
+      const data = await res.json();
+      if (!Array.isArray(data) || data.length === 0) {
+        list.innerHTML = '<div class="empty">Пока нет комнат. Создай первую!</div>';
+        return;
+      }
+      list.innerHTML = data.map(r => `
+        <div class="room" onclick="alert('Комната: ${r.name.replace(/'/g,"")}')">
+          <div class="room-name">🎙 ${r.name}</div>
+          <div class="enter">Войти</div>
+        </div>
+      `).join("");
+    } catch (e) {
+      list.innerHTML = '<div class="empty">Ошибка загрузки</div>';
+    }
+  }
+
+  async function createRoom() {
+    const input = document.getElementById("roomName");
+    const name = input.value.trim();
+    if (!name) return;
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/voice_rooms`, {
+        method: "POST",
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+          "Prefer": "return=minimal"
+        },
+        body: JSON.stringify({ name })
+      });
+      if (!res.ok) {
+        const err = await res.text();
+        alert("Ошибка создания: " + err);
+        return;
+      }
+      input.value = "";
+      loadRooms();
+    } catch (e) {
+      alert("Ошибка сети");
+    }
+  }
+
+  loadRooms();
+</script>
+</body>
+</html>
