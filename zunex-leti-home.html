@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ZUNEX LETI — Главная</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; }
+  body {
+    background:#000;
+    color:#fff;
+    font-family:-apple-system, "Segoe UI", Roboto, sans-serif;
+    display:flex; flex-direction:column;
+    min-height:100dvh;
+    padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+  }
+  body::before {
+    content:"";
+    position:fixed; inset:0;
+    background:
+      radial-gradient(circle at 20% 0%, rgba(155,0,255,0.25), transparent 45%),
+      radial-gradient(circle at 80% 100%, rgba(0,120,255,0.25), transparent 45%);
+    pointer-events:none;
+    z-index:0;
+  }
+  .wrap { position:relative; z-index:1; flex:1; display:flex; flex-direction:column; }
+  header {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:18px 4px 12px;
+  }
+  .logo {
+    font-size:22px; font-weight:800; letter-spacing:1px;
+    background:linear-gradient(90deg,#9b00ff,#00a2ff);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    text-shadow:0 0 18px rgba(155,0,255,.5);
+  }
+  .vip-badge {
+    display:none; align-items:center; gap:6px;
+    padding:6px 12px; border-radius:999px;
+    background:linear-gradient(135deg,#3a2a00,#8a6b00);
+    border:1px solid #ffd700; color:#ffd700;
+    font-size:12px; font-weight:700;
+    box-shadow:0 0 14px rgba(255,215,0,.35);
+  }
+  .hello { padding:8px 4px 20px; font-size:15px; color:#b9b9d6; }
+  .hello b { color:#fff; }
+  .menu { display:flex; flex-direction:column; gap:14px; padding:4px; }
+  .menu-btn {
+    display:flex; align-items:center; gap:16px;
+    padding:20px 18px; border-radius:20px;
+    border:1px solid rgba(155,0,255,.45);
+    background:linear-gradient(135deg, rgba(30,0,60,.85), rgba(0,20,60,.85));
+    box-shadow:0 0 22px rgba(155,0,255,.25), inset 0 0 22px rgba(0,120,255,.15);
+    color:#fff; font-size:17px; font-weight:700; cursor:pointer;
+  }
+  .menu-btn:active { transform:scale(.97); }
+  .menu-btn .ico {
+    width:48px; height:48px; border-radius:14px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:24px;
+    background:linear-gradient(135deg,#9b00ff,#00a2ff);
+    box-shadow:0 0 16px rgba(155,0,255,.6);
+    flex-shrink:0;
+  }
+  .menu-btn .sub { display:block; font-size:12px; font-weight:400; color:#a8a8c8; margin-top:2px; }
+  .logout {
+    margin:24px 4px 20px; text-align:center;
+    font-size:13px; color:#7a7a9c; text-decoration:underline; cursor:pointer;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">ZUNEX LETI</div>
+    <div class="vip-badge" id="vipBadge">★ VIP</div>
+  </header>
+
+  <div class="hello">Привет, <b id="nickname">…</b> 👋</div>
+
+  <div class="menu">
+    <button class="menu-btn" onclick="go('voice')">
+      <div class="ico">🎙</div>
+      <div>Голосовые комнаты
+        <span class="sub">до 16 человек, живой звук</span>
+      </div>
+    </button>
+
+    <button class="menu-btn" onclick="go('gifts')">
+      <div class="ico">🎁</div>
+      <div>Подарки
+        <span class="sub">монеты, подарки, VIP</span>
+      </div>
+    </button>
+
+    <button class="menu-btn" onclick="go('games')">
+      <div class="ico">🎮</div>
+      <div>Игры
+        <span class="sub">Ludo, Carrom, Poker, Crash…</span>
+      </div>
+    </button>
+  </div>
+
+  <div class="logout" onclick="logout()">Выйти</div>
+</div>
+
+<script>
+  const SUPABASE_URL = "https://azzjxbwbsvfufgjwkwuj.supabase.co";
+  const SUPABASE_KEY = "ВСТАВЬ_СЮДА_СВОЙ_PUBLISHABLE_КЛЮЧ";
+
+  const raw = localStorage.getItem("sb-azzjxbwbsvfufgjwkwuj-auth-token");
+  if (!raw) {
+    location.href = "zunex-leti-profile.html";
+  }
+
+  async function loadProfile() {
+    try {
+      const session = JSON.parse(raw);
+      const token = session.access_token;
+      const userId = session.user.id;
+
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${userId}&select=nickname,city`, {
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${token}`
+        }
+      });
+      const data = await res.json();
+      if (data[0]) {
+        document.getElementById("nickname").textContent = data[0].nickname || "друг";
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  }
+  loadProfile();
+
+  function go(where) {
+    if (where === "voice")  location.href = "zunex-leti-voice.html";
+    if (where === "gifts")  location.href = "zunex-leti-gifts.html";
+    if (where === "games")  location.href = "zunex-leti-games.html";
+  }
+
+  function logout() {
+    localStorage.removeItem("sb-azzjxbwbsvfufgjwkwuj-auth-token");
+    location.href = "zunex-leti-profile.html";
+  }
+</script>
+</body>
+</html>
