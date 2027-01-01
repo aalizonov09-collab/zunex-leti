@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZUNEX LETI — Игры</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background:#05050a; color:#fff;
+    font-family:-apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height:100dvh;
+    padding: calc(env(safe-area-inset-top) + 16px) 16px 24px;
+    background-image:
+      radial-gradient(circle at 50% 0%, rgba(138,43,226,.25), transparent 55%),
+      radial-gradient(circle at 50% 100%, rgba(0,200,255,.18), transparent 60%);
+  }
+  .header {
+    display:flex; justify-content:space-between; align-items:center;
+    padding-bottom:14px; border-bottom:1px solid rgba(138,43,226,.45);
+    margin-bottom:20px;
+  }
+  .logo {
+    font-size:1.4rem; font-weight:800; letter-spacing:2px;
+    background:linear-gradient(90deg,#9b5cff,#00c8ff);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  }
+  .back-link { color:#d7d7ff; text-decoration:none; font-size:.9rem; font-weight:600; }
+  .section-title { color:#b9a3ff; font-weight:700; font-size:1rem; margin:14px 0 12px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .game-card {
+    background:rgba(20,14,40,.78);
+    border:1px solid rgba(138,43,226,.5);
+    border-radius:18px; padding:18px 12px; text-align:center;
+    box-shadow:0 0 18px rgba(138,43,226,.22);
+    cursor:pointer; transition:.2s;
+  }
+  .game-card:active { transform:scale(.97); }
+  .game-card.gold {
+    border-color:rgba(255,215,0,.55);
+    background:rgba(35,26,8,.78);
+    box-shadow:0 0 18px rgba(255,215,0,.18);
+  }
+  .game-icon { font-size:2.2rem; display:block; margin-bottom:8px; }
+  .game-name { font-size:1rem; font-weight:800; }
+  .game-sub { font-size:.75rem; color:#9a9ab8; margin-top:4px; }
+  .msg {
+    margin-top:18px; text-align:center; font-size:.9rem;
+    color:#6ee7b7; min-height:24px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">ZUNEX LETI</div>
+  <a class="back-link" href="index.html">← На главную</a>
+</div>
+
+<div class="section-title">🎮 Выбери игру</div>
+
+<div class="grid">
+  <div class="game-card" data-game="Ludo & Carrom">
+    <span class="game-icon">🎲</span>
+    <div class="game-name">Ludo / Carrom</div>
+    <div class="game-sub">Настольные</div>
+  </div>
+
+  <div class="game-card" data-game="Poker">
+    <span class="game-icon">🃏</span>
+    <div class="game-name">Poker</div>
+    <div class="game-sub">Техасский холдем</div>
+  </div>
+
+  <div class="game-card gold" data-game="Baccarat">
+    <span class="game-icon">♠️</span>
+    <div class="game-name">Baccarat</div>
+    <div class="game-sub">VIP стол</div>
+  </div>
+
+  <div class="game-card gold" data-game="Slots">
+    <span class="game-icon">🎰</span>
+    <div class="game-name">Slots</div>
+    <div class="game-sub">Автоматы</div>
+  </div>
+
+  <div class="game-card" data-game="Crash" style="grid-column: span 2;">
+    <span class="game-icon">🚀</span>
+    <div class="game-name">Crash</div>
+    <div class="game-sub">Успей забрать до взлёта</div>
+  </div>
+</div>
+
+<div class="msg" id="msg"></div>
+
+<script>
+  const SUPABASE_URL = 'https://azzjxbwbsvfufgjwkwuj.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_NwZ5jy3Z1YOeZaDQJxWdUw_d8A2Hz-x';
+
+  const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
+  });
+
+  const msgEl = document.getElementById('msg');
+
+  document.querySelectorAll('.game-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const game = card.dataset.game;
+      msgEl.textContent = `Выбрана игра: ${game} — скоро запуск!`;
+    });
+  });
+</script>
+</body>
+</html>
