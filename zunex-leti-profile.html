@@ -63,6 +63,27 @@
     border:1px solid #a855f7; color:#fff;
     box-shadow:0 0 14px rgba(168,85,247,.45);
   }
+  .wallet-box {
+    margin-bottom:14px;
+    padding:14px;
+    border-radius:16px;
+    border:1px solid rgba(251,191,36,.55);
+    background:linear-gradient(135deg, rgba(40,30,0,.85), rgba(15,10,0,.9));
+    box-shadow:0 0 16px rgba(251,191,36,.25);
+    text-align:center;
+  }
+  .wallet-coins {
+    font-size:22px; font-weight:800; color:#fbbf24;
+    text-shadow:0 0 10px rgba(251,191,36,.6);
+  }
+  .wallet-status {
+    margin-top:6px; font-size:13px; color:#e2e8f0;
+  }
+  .vip-active {
+    display:inline-block; margin-top:6px; padding:3px 10px; border-radius:999px;
+    border:1px solid #fbbf24; color:#fbbf24; font-size:12px; font-weight:800;
+    box-shadow:0 0 10px rgba(251,191,36,.5);
+  }
   .msg { text-align:center; font-size:13px; color:#ff6b9d; margin-top:10px; min-height:18px; }
   .hidden { display:none; }
 </style>
@@ -85,9 +106,16 @@
 
   <!-- Экран профиля -->
   <div id="profileView" class="hidden">
+    <div class="wallet-box">
+      <div class="wallet-coins" id="walletCoins">🪙 0 монет</div>
+      <div class="wallet-status" id="vipStatus">VIP: обычный</div>
+      <div id="vipActiveBadge" class="vip-active hidden">👑 ЗОЛОТОЙ VIP</div>
+    </div>
+
     <input id="nickname" placeholder="Твой никнейм" maxlength="24">
     <input id="city" placeholder="Город" maxlength="40">
     <button class="btn" onclick="saveProfile()">Сохранить профиль</button>
+    <button class="btn vip-btn" id="buyVipBtn" onclick="activateVip()">👑 Купить VIP за 1000 🪙</button>
     <button class="btn voice-btn" onclick="location.href='zunex-leti-voice.html'">🎤 Голосовые комнаты</button>
     <button class="btn vip-btn" id="goHomeBtn" onclick="location.href='index.html'">На главную →</button>
     <button class="btn" style="margin-top:10px;background:#1a1a2e;box-shadow:none" onclick="logout()">Выйти</button>
@@ -102,6 +130,8 @@
 
   let mode = "login";
   let session = null;
+  let walletCoins = 1000;
+  let isVip = false;
 
   function switchTab(m) {
     mode = m;
@@ -145,23 +175,68 @@
     }
   }
 
+  function authHeaders() {
+    return {
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${session.access_token}`,
+      "Content-Type": "application/json"
+    };
+  }
+
+  async function ensureWallet() {
+    const userId = session.user.id;
+    const headers = authHeaders();
+
+    // Кошелёк
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/wallets?user_id=eq.${userId}&select=coins`, { headers });
+    const rows = await res.json();
+    if (!rows.length) {
+      await fetch(`${SUPABASE_URL}/rest/v1/wallets`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ user_id: userId, coins: 1000 })
+      });
+      walletCoins = 1000;
+    } else {
+      walletCoins = rows[0].coins;
+    }
+  }
+
+  function updateWalletUI() {
+    document.getElementById("walletCoins").textContent = `🪙 ${walletCoins} монет`;
+    const badge = document.getElementById("vipActiveBadge");
+    const status = document.getElementById("vipStatus");
+    const buyBtn = document.getElementById("buyVipBtn");
+
+    if (isVip) {
+      badge.classList.remove("hidden");
+      status.textContent = "VIP: активен";
+      buyBtn.style.display = "none";
+    } else {
+      badge.classList.add("hidden");
+      status.textContent = "VIP: обычный";
+      buyBtn.style.display = "block";
+    }
+  }
+
   async function showProfile() {
     document.getElementById("authView").classList.add("hidden");
     document.getElementById("profileView").classList.remove("hidden");
 
     try {
       const userId = session.user.id;
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${userId}&select=nickname,city`, {
-        headers: {
-          apikey: SUPABASE_KEY,
-          Authorization: `Bearer ${session.access_token}`
-        }
-      });
+      const headers = authHeaders();
+
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${userId}&select=nickname,city,is_vip`, { headers });
       const rows = await res.json();
       if (rows[0]) {
         document.getElementById("nickname").value = rows[0].nickname || "";
         document.getElementById("city").value = rows[0].city || "";
+        isVip = !!rows[0].is_vip;
       }
+
+      await ensureWallet();
+      updateWalletUI();
     } catch (e) {}
   }
 
@@ -172,11 +247,7 @@
     if (!nickname) { msg.textContent = "Введи никнейм"; return; }
 
     const userId = session.user.id;
-    const headers = {
-      apikey: SUPABASE_KEY,
-      Authorization: `Bearer ${session.access_token}`,
-      "Content-Type": "application/json"
-    };
+    const headers = authHeaders();
 
     try {
       const check = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${userId}&select=id`, { headers });
@@ -205,6 +276,46 @@
       msg.textContent = "Сохранено!";
     } catch (e) {
       msg.textContent = "Ошибка сети";
+    }
+  }
+
+  async function activateVip() {
+    const msg = document.getElementById("profileMsg");
+    if (isVip) return;
+    if (walletCoins < 1000) {
+      msg.style.color = "#ff6b9d";
+      msg.textContent = "Недостаточно монет (нужно 1000)";
+      return;
+    }
+
+    const userId = session.user.id;
+    const headers = authHeaders();
+    const newBalance = walletCoins - 1000;
+    const until = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+
+    try {
+      const wRes = await fetch(`${SUPABASE_URL}/rest/v1/wallets?user_id=eq.${userId}`, {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({ coins: newBalance, updated_at: new Date().toISOString() })
+      });
+      if (!wRes.ok) throw new Error(await wRes.text());
+
+      const pRes = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${userId}`, {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({ is_vip: true, vip_until: until })
+      });
+      if (!pRes.ok) throw new Error(await pRes.text());
+
+      walletCoins = newBalance;
+      isVip = true;
+      updateWalletUI();
+      msg.style.color = "#fbbf24";
+      msg.textContent = "👑 VIP активирован на 30 дней!";
+    } catch (e) {
+      msg.style.color = "#ff6b9d";
+      msg.textContent = "Ошибка VIP: " + e.message;
     }
   }
 
