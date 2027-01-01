@@ -1,136 +1,143 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZUNEX LETI — Подарки</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background:#05050a; color:#fff; font-family:-apple-system,"Segoe UI",Roboto,sans-serif;
+    min-height:100dvh; padding:18px 16px 24px;
+    background-image: radial-gradient(circle at 50% 0%, rgba(255,215,0,.12), transparent 55%),
+                      radial-gradient(circle at 50% 100%, rgba(138,43,226,.25), transparent 60%);
+  }
+  .header { display:flex; justify-content:space-between; align-items:center; padding-bottom:14px; border-bottom:1px solid rgba(255,215,0,.4); margin-bottom:20px; }
+  .logo { font-size:1.4rem; font-weight:800; letter-spacing:2px; background:linear-gradient(90deg,#ffd700,#9b5cff); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .back { color:#d7d7ff; text-decoration:none; font-size:.9rem; font-weight:600; }
+  .wallet { background:rgba(35,26,8,.85); border:1px solid rgba(255,215,0,.55); border-radius:16px; padding:16px; text-align:center; margin-bottom:20px; box-shadow:0 0 20px rgba(255,215,0,.2); }
+  .coins { color:#ffd700; font-size:1.5rem; font-weight:800; }
+  .vip { color:#bbb; font-size:.85rem; margin-top:5px; }
+  .title { color:#b9a3ff; font-weight:700; margin:18px 0 10px; font-size:.95rem; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .gift {
+    background:rgba(20,14,40,.75); border:1px solid rgba(138,43,226,.45);
+    border-radius:16px; padding:12px 6px; text-align:center; cursor:pointer;
+  }
+  .gift:active { transform:scale(.96); }
+  .ico { font-size:1.9rem; display:block; margin-bottom:4px; }
+  .name { font-size:.8rem; font-weight:600; }
+  .price { color:#ffd700; font-size:.75rem; margin-top:4px; }
+  .btn-gold { width:100%; padding:15px; border:none; border-radius:14px; font-size:1rem; font-weight:800; color:#1a1300; background:linear-gradient(90deg,#d48b00,#ffd700,#ffb700); margin-top:10px; cursor:pointer; }
+  .btn-purple { width:100%; padding:14px; border:1px solid rgba(138,43,226,.6); border-radius:14px; font-size:.95rem; font-weight:700; color:#fff; background:rgba(138,43,226,.15); margin-top:10px; cursor:pointer; }
+  .msg { font-size:.85rem; color:#ff8a8a; margin-top:10px; text-align:center; }
+  .msg.ok { color:#6ee7b7; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">ZUNEX LETI</div>
+  <a class="back" href="index.html">← На главную</a>
+</div>
+
+<div class="wallet">
+  <div class="coins" id="balance">🪙 Загрузка...</div>
+  <div class="vip" id="vipStatus">VIP: обычный</div>
+</div>
+
+<div class="title">🎁 Отправить подарок</div>
+<div class="grid" id="giftsGrid"></div>
+
+<div class="title">💎 Пополнить баланс</div>
+<button class="btn-gold" id="buyCoinsBtn">Купить 1000 монет за 100 ₽</button>
+<button class="btn-purple" id="buyVipBtn">Купить VIP за 1000 монет</button>
+
+<div class="msg" id="msg"></div>
+
 <script>
-  const SUPABASE_URL = 'https://azzjxbwbsvfufgjwkwuj.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_NwZ5jy3Z1YOeZaDQJxWdUw_d8A2Hz-x';
+  const URL_DB = 'https://azzjxbwbsvfufgjwkwuj.supabase.co';
+  const KEY_DB = 'sb_publishable_NwZ5jy3Z1YOeZaDQJxWdUw_d8A2Hz-x';
 
   const balanceEl = document.getElementById('balance');
   const vipEl = document.getElementById('vipStatus');
   const msgEl = document.getElementById('msg');
-  const giftsGrid = document.getElementById('giftsGrid');
+  const gridEl = document.getElementById('giftsGrid');
 
   const GIFTS = [
-    { id: 'rose', icon: '🌹', name: 'Роза', price: 10 },
-    { id: 'heart', icon: '❤️', name: 'Сердце', price: 25 },
-    { id: 'teddy', icon: '🧸', name: 'Мишка', price: 50 },
-    { id: 'cake', icon: '🎂', name: 'Торт', price: 80 },
-    { id: 'car', icon: '🏎️', name: 'Машина', price: 200 },
-    { id: 'diamond', icon: '💎', name: 'Алмаз', price: 500 }
+    { id:'rose', icon:'🌹', name:'Роза', price:10 },
+    { id:'heart', icon:'❤️', name:'Сердце', price:25 },
+    { id:'teddy', icon:'🧸', name:'Мишка', price:50 },
+    { id:'cake', icon:'🎂', name:'Торт', price:80 },
+    { id:'car', icon:'🏎️', name:'Машина', price:200 },
+    { id:'diamond', icon:'💎', name:'Алмаз', price:500 }
   ];
 
-  let token = null;
-  let userId = null;
-  let currentBalance = 0;
+  let token = null, userId = null, bal = 0;
 
-  function showError(text) {
+  function msg(text, ok) {
     msgEl.textContent = text;
-    msgEl.className = 'msg';
-  }
-
-  function showOk(text) {
-    msgEl.textContent = text;
-    msgEl.className = 'msg ok';
+    msgEl.className = ok ? 'msg ok' : 'msg';
   }
 
   async function init() {
     const raw = localStorage.getItem("sb-azzjxbwbsvfufgjwkwuj-auth-token");
-    if (!raw) {
-      showError('Войдите в аккаунт, чтобы отправлять подарки.');
-      return;
-    }
+    if (!raw) { msg('Войдите в аккаунт.'); return; }
+    const s = JSON.parse(raw);
+    token = s.access_token;
+    userId = s.user.id;
 
-    try {
-      const session = JSON.parse(raw);
-      token = session.access_token;
-      userId = session.user.id;
-    } catch (e) {
-      showError('Ошибка сессии. Войдите заново.');
-      return;
-    }
-
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/wallets?user_id=eq.${userId}&select=coins`, {
-      headers: {
-        apikey: SUPABASE_KEY,
-        Authorization: `Bearer ${token}`
-      }
+    const res = await fetch(`${URL_DB}/rest/v1/wallets?user_id=eq.${userId}&select=coins`, {
+      headers: { apikey: KEY_DB, Authorization: `Bearer ${token}` }
     });
-
     const data = await res.json();
-    currentBalance = data[0] ? data[0].coins : 0;
-    balanceEl.textContent = `🪙 ${currentBalance} монет`;
-
-    renderGifts();
+    bal = data[0] ? data[0].coins : 0;
+    balanceEl.textContent = `🪙 ${bal} монет`;
+    render();
   }
 
-  function renderGifts() {
-    giftsGrid.innerHTML = GIFTS.map(g => `
-      <div class="gift-card" data-id="${g.id}" data-price="${g.price}">
-        <span class="gift-icon">${g.icon}</span>
-        <div class="gift-name">${g.name}</div>
-        <div class="gift-price">${g.price} 🪙</div>
+  function render() {
+    gridEl.innerHTML = GIFTS.map(g => `
+      <div class="gift" onclick="sendGift('${g.id}', ${g.price})">
+        <span class="ico">${g.icon}</span>
+        <div class="name">${g.name}</div>
+        <div class="price">${g.price} 🪙</div>
       </div>
     `).join('');
-
-    document.querySelectorAll('.gift-card').forEach(card => {
-      card.addEventListener('click', () => sendGift(card.dataset.id, parseInt(card.dataset.price)));
-    });
   }
 
-  async function sendGift(giftId, price) {
-    if (!token) { showError('Сначала войдите в аккаунт.'); return; }
-    if (currentBalance < price) { showError('Недостаточно монет!'); return; }
-
-    const newBalance = currentBalance - price;
-
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/wallets?user_id=eq.${userId}`, {
+  async function sendGift(id, price) {
+    if (!token) return msg('Сначала войдите.');
+    if (bal < price) return msg('Недостаточно монет!');
+    const newBal = bal - price;
+    const res = await fetch(`${URL_DB}/rest/v1/wallets?user_id=eq.${userId}`, {
       method: 'PATCH',
-      headers: {
-        apikey: SUPABASE_KEY,
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ coins: newBalance })
+      headers: { apikey: KEY_DB, Authorization: `Bearer ${token}`, 'Content-Type':'application/json' },
+      body: JSON.stringify({ coins: newBal })
     });
-
-    if (!res.ok) {
-      const err = await res.text();
-      showError('Ошибка: ' + err);
-      return;
-    }
-
-    currentBalance = newBalance;
-    balanceEl.textContent = `🪙 ${currentBalance} монет`;
-    showOk('Подарок отправлен! 🎉');
-    setTimeout(() => { msgEl.textContent = ''; }, 2000);
+    if (!res.ok) return msg('Ошибка базы');
+    bal = newBal;
+    balanceEl.textContent = `🪙 ${bal} монет`;
+    msg('Подарок отправлен! 🎉', true);
   }
 
-  document.getElementById('buyCoinsBtn').addEventListener('click', () => {
-    showError('Пополнение будет доступно позже.');
-  });
-
-  document.getElementById('buyVipBtn').addEventListener('click', async () => {
-    if (!token) { showError('Сначала войдите.'); return; }
-    if (currentBalance < 1000) { showError('Недостаточно монет для VIP.'); return; }
-
-    const newBalance = currentBalance - 1000;
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/wallets?user_id=eq.${userId}`, {
-      method: 'PATCH',
-      headers: {
-        apikey: SUPABASE_KEY,
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ coins: newBalance })
+  document.getElementById('buyCoinsBtn').onclick = () => msg('Пополнение позже.');
+  document.getElementById('buyVipBtn').onclick = async () => {
+    if (!token) return msg('Войдите.');
+    if (bal < 1000) return msg('Нужно 1000 монет.');
+    const newBal = bal - 1000;
+    await fetch(`${URL_DB}/rest/v1/wallets?user_id=eq.${userId}`, {
+      method:'PATCH',
+      headers:{ apikey:KEY_DB, Authorization:`Bearer ${token}`, 'Content-Type':'application/json' },
+      body: JSON.stringify({ coins:newBal })
     });
-
-    if (!res.ok) {
-      showError('Ошибка при покупке VIP.');
-      return;
-    }
-
-    currentBalance = newBalance;
-    balanceEl.textContent = `🪙 ${currentBalance} монет`;
+    bal = newBal;
+    balanceEl.textContent = `🪙 ${bal} монет`;
     vipEl.textContent = 'VIP: золотой 👑';
-    showOk('VIP активирован! 👑');
-  });
+    msg('VIP активирован! 👑', true);
+  };
 
   init();
 </script>
+</body>
+</html>
