@@ -91,7 +91,13 @@
       headers: { apikey: KEY_DB, Authorization: `Bearer ${token}` }
     });
     const data = await res.json();
-    bal = data[0] ? data[0].coins : 0;
+    if (!data || !data[0]) {
+  msg('DEBUG: ' + JSON.stringify(data));
+  bal = 0;
+} else {
+  bal = data[0].coins;
+}
+balanceEl.textContent = `🪙 ${bal} монет`;
     balanceEl.textContent = `🪙 ${bal} монет`;
     render();
   }
