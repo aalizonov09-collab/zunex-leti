@@ -155,262 +155,287 @@
 
 <div id="audioContainer"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const SUPABASE_URL = 'https://azzjxbwbsvfufgjwkwuj.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_NWz5jy3ZlYOeZaDQJxWdUw_d8A2Hz-x';
+const SUPABASE_URL = "https://azzjxbwbsvfufgjwkwuj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_NWz5jy3ZlYOeZaDQJxWdUw_d8A2Hz-x";
+const STORAGE_KEY = "sb-azzjxbwbsvfufgjwkwuj-auth-token";
 
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
+let session = null;
 let me = null;
-let myNickname = 'Гость';
+let myNickname = "Гость";
 let currentRoom = null;
-let channel = null;
-let membersChannel = null;
 let localStream = null;
 let micEnabled = true;
+let pollTimer = null;
+let ws = null;
+let wsRef = 1;
 let peerConnections = {};
 let pendingIce = {};
-let activePeers = {};
+let activePeers = {}; // { user_id: { nickname, mic, host_id } }
 
 const ICE_SERVERS = {
   iceServers: [
-    { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:global.stun.twilio.com:3478' }
+    { urls: "stun:stun.l.google.com:19302" },
+    { urls: "stun:global.stun.twilio.com:3478" }
   ]
 };
 
+function headers(extra) {
+  return Object.assign({
+    "apikey": SUPABASE_KEY,
+    "Authorization": "Bearer " + (session ? session.access_token : SUPABASE_KEY),
+    "Content-Type": "application/json"
+  }, extra || {});
+}
+
+async function api(path, opts) {
+  const res = await fetch(SUPABASE_URL + path, opts);
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(txt || ("HTTP " + res.status));
+  }
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+
 async function init() {
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session) {
-    document.getElementById('screenList').innerHTML =
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) session = JSON.parse(raw);
+  } catch (e) {}
+
+  if (!session || !session.access_token || !session.user) {
+    document.getElementById("screenList").innerHTML =
       '<div class="card"><div class="room-name">Нужно войти в аккаунт</div>' +
-      '<div class="room-meta">Откройте сначала страницу входа/регистрации ZUNEX LETI.</div></div>';
+      '<div class="room-meta">Сначала откройте страницу входа/профиля ZUNEX LETI.</div>' +
+      '<button class="btn" style="margin-top:10px;" onclick="location.href=\'zunex-leti-profile.html\'">Перейти ко входу</button></div>';
     return;
   }
+
   me = session.user;
 
-  const { data: prof } = await supabase
-    .from('profiles')
-    .select('nickname, city')
-    .eq('id', me.id)
-    .maybeSingle();
+  try {
+    const profs = await api("/rest/v1/profiles?id=eq." + me.id + "&select=nickname,city", { headers: headers() });
+    if (profs && profs[0] && profs[0].nickname) myNickname = profs[0].nickname;
+  } catch (e) {}
 
-  if (prof && prof.nickname) myNickname = prof.nickname;
-  document.getElementById('nickLabel').textContent = myNickname;
-
+  document.getElementById("nickLabel").textContent = myNickname;
   await loadRooms();
 }
 
 async function loadRooms() {
-  const { data: rooms, error } = await supabase
-    .from('voice_rooms')
-    .select('*')
-    .order('created_at', { ascending: false });
+  const box = document.getElementById("roomsList");
+  try {
+    const rooms = await api("/rest/v1/voice_rooms?select=*&order=created_at.desc", { headers: headers() });
+    if (!rooms || !rooms.length) {
+      box.innerHTML = '<div class="card"><div class="room-meta">Пока нет комнат — создайте первую!</div></div>';
+      return;
+    }
 
-  const box = document.getElementById('roomsList');
-  if (error) {
-    box.innerHTML = '<div class="card"><div class="room-meta">Ошибка загрузки: ' + error.message + '</div></div>';
-    return;
+    let members = [];
+    try {
+      members = await api("/rest/v1/room_members?select=room_id,user_id", { headers: headers() }) || [];
+    } catch (e) {}
+
+    const counts = {};
+    members.forEach(m => { counts[m.room_id] = (counts[m.room_id] || 0) + 1; });
+
+    box.innerHTML = rooms.map(r => {
+      const count = counts[r.id] || 0;
+      const max = r.max_participants || 16;
+      return '<div class="card"><div class="room-row"><div>' +
+        '<div class="room-name">' + escapeHtml(r.name) + '</div>' +
+        '<div class="room-meta">' + count + ' / ' + max + ' участников</div>' +
+        '</div>' +
+        '<button class="btn" onclick="joinRoom(\'' + r.id + '\')">Войти</button>' +
+        '</div></div>';
+    }).join("");
+  } catch (e) {
+    box.innerHTML = '<div class="card"><div class="room-meta">Ошибка загрузки: ' + escapeHtml(e.message) + '</div></div>';
   }
-  if (!rooms || !rooms.length) {
-    box.innerHTML = '<div class="card"><div class="room-meta">Пока нет комнат — создайте первую!</div></div>';
-    return;
-  }
-
-  const { data: members } = await supabase.from('room_members').select('room_id, user_id');
-  const counts = {};
-  (members || []).forEach(m => { counts[m.room_id] = (counts[m.room_id] || 0) + 1; });
-
-  box.innerHTML = rooms.map(r => {
-    const count = counts[r.id] || 0;
-    const max = r.max_participants || 16;
-    return `
-      <div class="card">
-        <div class="room-row">
-          <div>
-            <div class="room-name">${escapeHtml(r.name)}</div>
-            <div class="room-meta">${count} / ${max} участников</div>
-          </div>
-          <button class="btn" onclick="joinRoom('${r.id}')">Войти</button>
-        </div>
-      </div>
-    `;
-  }).join('');
 }
 
 async function createRoom() {
-  const nameInput = document.getElementById('newRoomName');
-  const maxInput = document.getElementById('newRoomMax');
+  const nameInput = document.getElementById("newRoomName");
+  const maxInput = document.getElementById("newRoomMax");
   const name = nameInput.value.trim();
-  if (!name) return alert('Введите название комнаты');
+  if (!name) { alert("Введите название комнаты"); return; }
 
-  const { data, error } = await supabase
-    .from('voice_rooms')
-    .insert({
-      name,
-      host_id: me.id,
-      max_participants: parseInt(maxInput.value, 10)
-    })
-    .select()
-    .single();
-
-  if (error) return alert('Ошибка создания: ' + error.message);
-  nameInput.value = '';
-  await joinRoom(data.id);
+  try {
+    const data = await api("/rest/v1/voice_rooms", {
+      method: "POST",
+      headers: headers({ "Prefer": "return=representation" }),
+      body: JSON.stringify({
+        name: name,
+        host_id: me.id,
+        max_participants: parseInt(maxInput.value, 10)
+      })
+    });
+    nameInput.value = "";
+    if (data && data[0]) await joinRoom(data[0].id);
+  } catch (e) {
+    alert("Ошибка создания: " + e.message);
+  }
 }
 
 async function joinRoom(roomId) {
-  const { data: room, error } = await supabase
-    .from('voice_rooms')
-    .select('*')
-    .eq('id', roomId)
-    .single();
-  if (error || !room) return alert('Комната не найдена');
-
-  const max = room.max_participants || 16;
-  const { data: currentMembers } = await supabase
-    .from('room_members')
-    .select('user_id')
-    .eq('room_id', roomId);
-
-  const alreadyIn = (currentMembers || []).some(m => m.user_id === me.id);
-  if (!alreadyIn && (currentMembers || []).length >= max) {
-    return alert('Комната заполнена (' + max + ' мест)');
-  }
-
-  await supabase.from('room_members').upsert(
-    { room_id: roomId, user_id: me.id },
-    { onConflict: 'room_id,user_id' }
-  );
-
-  currentRoom = room;
-  activePeers = {};
-  peerConnections = {};
-  pendingIce = {};
-
-  document.getElementById('screenList').classList.add('hidden');
-  document.getElementById('screenRoom').classList.remove('hidden');
-  document.getElementById('roomControls').classList.add('active');
-  document.getElementById('activeRoomName').textContent = room.name;
-  document.getElementById('roomHint').textContent = 'Запрос доступа к микрофону...';
-
   try {
-    localStream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      video: false
+    const rooms = await api("/rest/v1/voice_rooms?id=eq." + roomId + "&select=*", { headers: headers() });
+    if (!rooms || !rooms[0]) { alert("Комната не найдена"); return; }
+    const room = rooms[0];
+
+    const currentMembers = await api("/rest/v1/room_members?room_id=eq." + roomId + "&select=user_id", { headers: headers() }) || [];
+    const alreadyIn = currentMembers.some(m => m.user_id === me.id);
+    const max = room.max_participants || 16;
+    if (!alreadyIn && currentMembers.length >= max) {
+      alert("Комната заполнена (" + max + " мест)");
+      return;
+    }
+
+    await api("/rest/v1/room_members?on_conflict=room_id,user_id", {
+      method: "POST",
+      headers: headers({ "Prefer": "resolution=merge-duplicates,return=minimal" }),
+      body: JSON.stringify({ room_id: roomId, user_id: me.id })
     });
-    micEnabled = true;
-    document.getElementById('micBtn').textContent = '🎙 Микрофон: ВКЛ';
-    document.getElementById('roomHint').textContent = 'Вы в комнате. Голос передаётся по WebRTC (P2P).';
-  } catch (e) {
-    document.getElementById('roomHint').textContent = 'Нет доступа к микрофону — вы в режиме слушателя.';
-    micEnabled = false;
-    document.getElementById('micBtn').textContent = '🎙 Микрофон: ВЫКЛ';
-  }
 
-  channel = supabase.channel(`voice:${roomId}`, {
-    config: { broadcast: { self: false }, presence: { key: me.id } }
-  });
+    currentRoom = room;
+    activePeers = {};
+    peerConnections = {};
+    pendingIce = {};
 
-  channel
-    .on('presence', { event: 'sync' }, () => {
-      const state = channel.presenceState();
-      const list = [];
-      Object.keys(state).forEach(key => {
-        const arr = state[key];
-        if (arr && arr.length) list.push(arr[0]);
+    document.getElementById("screenList").classList.add("hidden");
+    document.getElementById("screenRoom").classList.remove("hidden");
+    document.getElementById("roomControls").classList.add("active");
+    document.getElementById("activeRoomName").textContent = room.name;
+    document.getElementById("roomHint").textContent = "Запрос доступа к микрофону...";
+
+    try {
+      localStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        video: false
       });
-      syncPeersFromPresence(list);
-    })
-    .on('broadcast', { event: 'rtc' }, ({ payload }) => {
-      handleRtcSignal(payload);
-    })
-    .subscribe(async (status) => {
-      if (status === 'SUBSCRIBED') {
-        await channel.track({
-          user_id: me.id,
-          nickname: myNickname,
-          mic: micEnabled,
-          host_id: currentRoom.host_id
-        });
-        checkMembersCount();
+      micEnabled = true;
+      document.getElementById("micBtn").textContent = "🎙 Микрофон: ВКЛ";
+      document.getElementById("roomHint").textContent = "Вы в комнате. Идёт подключение участников...";
+    } catch (e) {
+      micEnabled = false;
+      document.getElementById("micBtn").textContent = "🎙 Микрофон: ВЫКЛ";
+      document.getElementById("roomHint").textContent = "Нет доступа к микрофону — вы в режиме слушателя.";
+    }
+
+    connectRealtime(roomId);
+    await refreshRoomMembers();
+    pollTimer = setInterval(refreshRoomMembers, 2500);
+  } catch (e) {
+    alert("Ошибка входа: " + e.message);
+  }
+}
+
+async function refreshRoomMembers() {
+  if (!currentRoom) return;
+  try {
+    const members = await api("/rest/v1/room_members?room_id=eq." + currentRoom.id + "&select=user_id", { headers: headers() }) || [];
+    document.getElementById("activeRoomMeta").textContent =
+      members.length + " / " + (currentRoom.max_participants || 16) + " участников";
+
+    const uids = members.map(m => m.user_id);
+    const newPeers = {};
+
+    for (const uid of uids) {
+      if (uid === me.id) continue;
+      if (activePeers[uid]) {
+        newPeers[uid] = activePeers[uid];
+      } else {
+        newPeers[uid] = { user_id: uid, nickname: "Участник", mic: true, host_id: currentRoom.host_id };
+        if (me.id < uid) createOffer(uid);
       }
+    }
+
+    Object.keys(activePeers).forEach(uid => {
+      if (!newPeers[uid]) closePeer(uid);
     });
 
-  membersChannel = supabase
-    .channel(`members:${roomId}`)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'room_members', filter: `room_id=eq.${roomId}` }, () => {
-      checkMembersCount();
-    })
-    .subscribe();
+    activePeers = newPeers;
+    renderSeats(uids.length);
+  } catch (e) {}
 }
 
-async function checkMembersCount() {
-  if (!currentRoom) return;
-  const { data } = await supabase
-    .from('room_members')
-    .select('user_id')
-    .eq('room_id', currentRoom.id);
-  const count = (data || []).length;
-  document.getElementById('activeRoomMeta').textContent =
-    `${count} / ${currentRoom.max_participants || 16} участников`;
-}
-
-function syncPeersFromPresence(presenceList) {
-  const map = {};
-  presenceList.forEach(p => { map[p.user_id] = p; });
-
-  Object.keys(activePeers).forEach(uid => {
-    if (!map[uid]) {
-      closePeer(uid);
-      delete activePeers[uid];
-    }
-  });
-
-  Object.keys(map).forEach(uid => {
-    if (uid === me.id) return;
-    const isNew = !activePeers[uid];
-    activePeers[uid] = map[uid];
-
-    if (isNew && !peerConnections[uid] && me.id < uid) {
-      createOffer(uid);
-    }
-  });
-
-  renderSeats();
-}
-
-function renderSeats() {
+function renderSeats(count) {
   const max = currentRoom.max_participants || 16;
-  const grid = document.getElementById('seatsGrid');
-  const users = [
-    { user_id: me.id, nickname: myNickname, mic: micEnabled, self: true }
-  ];
+  const grid = document.getElementById("seatsGrid");
+  const users = [{ user_id: me.id, nickname: myNickname, mic: micEnabled, self: true }];
   Object.values(activePeers).forEach(p => users.push(p));
 
-  let html = '';
+  let html = "";
   for (let i = 0; i < max; i++) {
     const u = users[i];
     if (u) {
       const isHost = currentRoom && u.user_id === currentRoom.host_id;
-      const initial = (u.nickname || 'U').slice(0, 1).toUpperCase();
-      const micClass = u.mic ? '' : 'off';
-      const micText = u.mic ? '🎙' : '🔇';
-      html += `
-        <div class="seat occupied ${isHost ? 'host' : ''}">
-          <div class="seat-avatar">${escapeHtml(initial)}</div>
-          <div class="seat-name">${escapeHtml(u.nickname || 'Участник')}${u.self ? ' (вы)' : ''}</div>
-          <div class="seat-mic ${micClass}">${micText}</div>
-        </div>
-      `;
+      const initial = (u.nickname || "U").slice(0, 1).toUpperCase();
+      const micText = u.mic ? "🎙" : "🔇";
+      html += '<div class="seat occupied ' + (isHost ? "host" : "") + '">' +
+        '<div class="seat-avatar">' + escapeHtml(initial) + '</div>' +
+        '<div class="seat-name">' + escapeHtml(u.nickname || "Участник") + (u.self ? " (вы)" : "") + '</div>' +
+        '<div class="seat-mic ' + (u.mic ? "" : "off") + '">' + micText + '</div>' +
+        '</div>';
     } else {
-      html += `<div class="seat"><div style="font-size:10px;color:#475569;">Свободно</div></div>`;
+      html += '<div class="seat"><div style="font-size:10px;color:#475569;">Свободно</div></div>';
     }
   }
   grid.innerHTML = html;
 }
 
+// ==== Realtime WebSocket (Phoenix protocol) ====
+function connectRealtime(roomId) {
+  if (ws) { try { ws.close(); } catch (e) {} }
+  const topic = "realtime:voice_" + roomId;
+  const url = "wss://azzjxbwbsvfufgjwkwuj.supabase.co/realtime/v1/websocket?apikey=" +
+    encodeURIComponent(SUPABASE_KEY) + "&vsn=1.0.0";
+
+  ws = new WebSocket(url);
+
+  ws.onopen = () => {
+    wsRef++;
+    ws.send(JSON.stringify({
+      topic: topic,
+      event: "phx_join",
+      payload: { config: { broadcast: { self: false }, presence: { key: "" } } },
+      ref: String(wsRef)
+    }));
+  };
+
+  ws.onmessage = (ev) => {
+    try {
+      const msg = JSON.parse(ev.data);
+      if (msg.event === "broadcast" && msg.payload && msg.payload.event === "rtc") {
+        handleRtcSignal(msg.payload.payload);
+      }
+    } catch (e) {}
+  };
+
+  ws.onclose = () => {
+    if (currentRoom && currentRoom.id === roomId) {
+      setTimeout(() => { if (currentRoom && currentRoom.id === roomId) connectRealtime(roomId); }, 2000);
+    }
+  };
+}
+
+function wsSendRtc(to, type, data) {
+  if (!ws || ws.readyState !== 1 || !currentRoom) return;
+  wsRef++;
+  ws.send(JSON.stringify({
+    topic: "realtime:voice_" + currentRoom.id,
+    event: "broadcast",
+    payload: {
+      type: "broadcast",
+      event: "rtc",
+      payload: { from: me.id, to: to, type: type, data: data }
+    },
+    ref: String(wsRef)
+  }));
+}
+
+// ==== WebRTC ====
 function createPeer(remoteId) {
   if (peerConnections[remoteId]) return peerConnections[remoteId];
   const pc = new RTCPeerConnection(ICE_SERVERS);
@@ -421,61 +446,52 @@ function createPeer(remoteId) {
   }
 
   pc.onicecandidate = (e) => {
-    if (e.candidate) {
-      sendRtc(remoteId, 'ice', { candidate: e.candidate });
-    }
+    if (e.candidate) wsSendRtc(remoteId, "ice", { candidate: e.candidate });
   };
 
   pc.ontrack = (e) => {
-    const [stream] = e.streams;
-    let audio = document.getElementById('remote-audio-' + remoteId);
+    const stream = e.streams[0];
+    let audio = document.getElementById("remote-audio-" + remoteId);
     if (!audio) {
-      audio = document.createElement('audio');
-      audio.id = 'remote-audio-' + remoteId;
+      audio = document.createElement("audio");
+      audio.id = "remote-audio-" + remoteId;
       audio.autoplay = true;
       audio.playsInline = true;
-      document.getElementById('audioContainer').appendChild(audio);
+      document.getElementById("audioContainer").appendChild(audio);
     }
     audio.srcObject = stream;
     audio.play().catch(() => {});
   };
 
-  pc.onconnectionstatechange = () => {
-    if (pc.connectionState === 'failed' && me.id < remoteId) {
-      createOffer(remoteId, true);
-    }
-  };
-
   return pc;
 }
 
-async function createOffer(remoteId, restart = false) {
+async function createOffer(remoteId) {
   const pc = createPeer(remoteId);
-  if (restart) pc.restartIce();
-
   const offer = await pc.createOffer();
   await pc.setLocalDescription(offer);
-  sendRtc(remoteId, 'offer', { sdp: offer.sdp });
+  wsSendRtc(remoteId, "offer", { sdp: offer.sdp });
 }
 
 async function handleRtcSignal(payload) {
-  const { from, to, type, data } = payload;
+  const from = payload.from, to = payload.to, type = payload.type, data = payload.data;
   if (!from || from === me.id) return;
   if (to && to !== me.id) return;
 
-  if (type === 'offer') {
+  if (type === "offer") {
     const pc = createPeer(from);
-    await pc.setRemoteDescription({ type: 'offer', sdp: data.sdp });
-    flushPendingIce(from);
+    await pc.setRemoteDescription({ type: "offer", sdp: data.sdp });
+    flushIce(from);
     const answer = await pc.createAnswer();
     await pc.setLocalDescription(answer);
-    sendRtc(from, 'answer', { sdp: answer.sdp });
-  } else if (type === 'answer') {
+    wsSendRtc(from, "answer", { sdp: answer.sdp });
+  } else if (type === "answer") {
     const pc = peerConnections[from];
-    if (!pc) return;
-    await pc.setRemoteDescription({ type: 'answer', sdp: data.sdp });
-    flushPendingIce(from);
-  } else if (type === 'ice') {
+    if (pc) {
+      await pc.setRemoteDescription({ type: "answer", sdp: data.sdp });
+      flushIce(from);
+    }
+  } else if (type === "ice") {
     const pc = peerConnections[from];
     if (pc && pc.remoteDescription && pc.remoteDescription.type) {
       await pc.addIceCandidate(data.candidate).catch(() => {});
@@ -486,60 +502,42 @@ async function handleRtcSignal(payload) {
   }
 }
 
-async function flushPendingIce(remoteId) {
+async function flushIce(remoteId) {
   const pc = peerConnections[remoteId];
   if (!pc || !pendingIce[remoteId]) return;
-  for (const cand of pendingIce[remoteId]) {
-    await pc.addIceCandidate(cand).catch(() => {});
+  for (const c of pendingIce[remoteId]) {
+    await pc.addIceCandidate(c).catch(() => {});
   }
   pendingIce[remoteId] = [];
 }
 
-function sendRtc(to, type, data) {
-  if (!channel) return;
-  channel.send({
-    type: 'broadcast',
-    event: 'rtc',
-    payload: { from: me.id, to, type, data }
-  });
-}
-
 function closePeer(remoteId) {
   const pc = peerConnections[remoteId];
-  if (pc) {
-    try { pc.close(); } catch (_) {}
-    delete peerConnections[remoteId];
-  }
-  const audio = document.getElementById('remote-audio-' + remoteId);
+  if (pc) { try { pc.close(); } catch (e) {} delete peerConnections[remoteId]; }
+  const audio = document.getElementById("remote-audio-" + remoteId);
   if (audio) audio.remove();
 }
 
-async function toggleMic() {
-  if (!localStream) return alert('Микрофон недоступен');
+function toggleMic() {
+  if (!localStream) { alert("Микрофон недоступен"); return; }
   micEnabled = !micEnabled;
   localStream.getAudioTracks().forEach(t => { t.enabled = micEnabled; });
-  document.getElementById('micBtn').textContent =
-    micEnabled ? '🎙 Микрофон: ВКЛ' : '🎙 Микрофон: ВЫКЛ';
-
-  if (channel) {
-    await channel.track({
-      user_id: me.id,
-      nickname: myNickname,
-      mic: micEnabled,
-      host_id: currentRoom.host_id
-    });
-  }
+  document.getElementById("micBtn").textContent =
+    micEnabled ? "🎙 Микрофон: ВКЛ" : "🎙 Микрофон: ВЫКЛ";
   renderSeats();
 }
 
 async function leaveRoom() {
   if (currentRoom) {
-    await supabase
-      .from('room_members')
-      .delete()
-      .eq('room_id', currentRoom.id)
-      .eq('user_id', me.id);
+    try {
+      await api("/rest/v1/room_members?room_id=eq." + currentRoom.id + "&user_id=eq." + me.id, {
+        method: "DELETE",
+        headers: headers()
+      });
+    } catch (e) {}
   }
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  if (ws) { try { ws.close(); } catch (e) {} ws = null; }
   Object.keys(peerConnections).forEach(closePeer);
   peerConnections = {};
   pendingIce = {};
@@ -549,26 +547,17 @@ async function leaveRoom() {
     localStream.getTracks().forEach(t => t.stop());
     localStream = null;
   }
-  if (channel) {
-    try { await channel.untrack(); } catch (_) {}
-    supabase.removeChannel(channel);
-    channel = null;
-  }
-  if (membersChannel) {
-    supabase.removeChannel(membersChannel);
-    membersChannel = null;
-  }
 
   currentRoom = null;
-  document.getElementById('roomControls').classList.remove('active');
-  document.getElementById('screenRoom').classList.add('hidden');
-  document.getElementById('screenList').classList.remove('hidden');
+  document.getElementById("roomControls").classList.remove("active");
+  document.getElementById("screenRoom").classList.add("hidden");
+  document.getElementById("screenList").classList.remove("hidden");
   await loadRooms();
 }
 
 function escapeHtml(str) {
   return String(str).replace(/[&<>"']/g, s => ({
-    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[s]));
 }
 
