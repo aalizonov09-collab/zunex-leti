@@ -242,6 +242,7 @@
         document.getElementById("nickname").value = rows[0].nickname || "";
         document.getElementById("city").value = rows[0].city || "";
         isVip = !!rows[0].is_vip;
+document.getElementById("myNickHeader").textContent = rows[0].nickname || "Друг";
       }
 
       await ensureWallet();
