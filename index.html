@@ -129,7 +129,7 @@
       const data = await res.json();
       if (data[0]) {
         document.getElementById("nickname").textContent = data[0].nickname || "друг";
-      }const resW = await fetch(`${SUPABASE_URL}/rest/v1/wallets?user_id=eq.${userId}&select=coins`, {
+      }const resW = await fetch(`${SUPABASE_URL}/rest/v1/wallets?user_id=eq.${userId}&select=coins,diamonds`, {
   headers: {
     apikey: SUPABASE_KEY,
     Authorization: `Bearer ${token}`
@@ -137,7 +137,8 @@
 });
 const w = await resW.json();
 const coins = w[0] ? w[0].coins : 0;
-document.getElementById("coins").textContent = "🪙 " + coins + " монет";
+const diamonds = w[0] && w[0].diamonds ? w[0].diamonds : 0;
+document.getElementById("coins").textContent = "🪙 " + coins + " монет • 💎 " + diamonds;
     } catch (e) {
       console.error(e);
     }
