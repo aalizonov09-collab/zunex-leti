@@ -232,7 +232,7 @@
     const headers = authHeaders();
 
     // Кошелёк
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/wallets?user_id=eq.${userId}&select=coins`, { headers });
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/wallets?user_id=eq.${userId}&select=coins,diamonds`, { headers });
     const rows = await res.json();
     if (!rows.length) {
       await fetch(`${SUPABASE_URL}/rest/v1/wallets`, {
