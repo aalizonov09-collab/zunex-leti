@@ -177,11 +177,15 @@
         }
       });
       const data = await res.json();
-      if (data[0]) {
-        coins = data[0].coins || 0;
-        diamonds = data[0].diamonds || 0;
-      }
-    } catch (e) {}
+        if (data[0]) {
+    coins = data[0].coins || 0;
+    diamonds = data[0].diamonds || 0;
+  } else {
+    document.getElementById('msg').textContent = 'DEBUG1: ' + JSON.stringify(data);
+  }
+} catch (e) {
+  document.getElementById('msg').textContent = 'DEBUG2: ' + e.message;
+}
 
     render();
   }
