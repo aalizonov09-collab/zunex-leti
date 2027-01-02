@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZUNEX LETI — Кошелёк</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background:#0a0a0f; color:#fff;
+    font-family:-apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height:100dvh; padding-bottom:30px;
+  }
+  .top-orange {
+    background:linear-gradient(135deg,#f59e0b,#fbbf24,#d97706);
+    color:#1a1300; padding:18px 16px 22px;
+    border-bottom-left-radius:24px; border-bottom-right-radius:24px;
+    box-shadow:0 6px 25px rgba(245,158,11,.35);
+  }
+  .top-bar { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+  .back { color:#1a1300; text-decoration:none; font-weight:800; font-size:.95rem; }
+  .top-title { font-weight:800; font-size:1.05rem; }
+  .tabs { display:flex; gap:10px; margin-bottom:12px; }
+  .tab {
+    flex:1; text-align:center; padding:10px 8px; border-radius:14px;
+    font-weight:800; font-size:.9rem; cursor:pointer;
+    background:rgba(0,0,0,.15); color:#3b2500;
+  }
+  .tab.active { background:#1a1300; color:#ffd700; box-shadow:0 0 12px rgba(0,0,0,.3); }
+  .balance-label { font-size:.8rem; opacity:.8; }
+  .balance-value { font-size:2rem; font-weight:900; margin-top:4px; letter-spacing:1px; }
+  .container { padding:18px 14px; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .pack {
+    background:linear-gradient(180deg,#1a162b,#12101f);
+    border:1px solid rgba(255,215,0,.35);
+    border-radius:16px; overflow:hidden; text-align:center;
+    cursor:pointer; box-shadow:0 0 12px rgba(0,0,0,.4);
+  }
+  .pack:active { transform:scale(.97); }
+  .pack-top { padding:14px 6px 10px; }
+  .pack-coin { font-size:1.4rem; margin-bottom:4px; }
+  .pack-amount { font-weight:800; font-size:.95rem; color:#fff; }
+  .pack-price {
+    background:linear-gradient(90deg,#f59e0b,#fbbf24);
+    color:#1a1300; font-weight:900; font-size:.85rem; padding:7px 4px;
+  }
+  .agent-btn {
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    background:rgba(20,14,40,.85);
+    border:1px solid rgba(138,43,226,.5);
+    color:#e6e6ff; width:100%; padding:15px; border-radius:14px;
+    font-size:.95rem; font-weight:700; margin-top:12px; cursor:pointer;
+  }
+  .msg { text-align:center; margin-top:14px; font-size:.9rem; color:#ffd700; min-height:22px; }
+</style>
+</head>
+<body>
+
+<div class="top-orange">
+  <div class="top-bar">
+    <a class="back" href="index.html">← Назад</a>
+    <div class="top-title">Кошелёк</div>
+    <div style="width:54px;"></div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" id="tabCoins" onclick="switchTab('coins')">Золотые монеты</div>
+    <div class="tab" id="tabDiamonds" onclick="switchTab('diamonds')">Бриллианты</div>
+  </div>
+
+  <div class="balance-label" id="balLabel">Остаток монет</div>
+  <div class="balance-value" id="balValue">Загрузка...</div>
+</div>
+
+<div class="container">
+  <div class="grid" id="packsGrid"></div>
+
+  <button class="agent-btn" onclick="showMsg('Пополнение в сайте скоро будет доступно')">
+    💳 Пополнить баланс в сайте
+  </button>
+  <button class="agent-btn" onclick="showMsg('Агент по добавлению монет скоро')">
+    💼 Агент по добавлению денег
+  </button>
+
+  <div class="msg" id="msg"></div>
+</div>
+
+<script>
+  const SUPABASE_URL = 'https://azzjxbwbsvfufgjwkwuj.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_NWz5jyZlYOeZaDQJxWdUw_d8A2Hz-x';
+
+  let currentTab = 'coins';
+  let coins = 0;
+  let diamonds = 0;
+
+  const COIN_PACKS = [
+    { amount:'1 000 000', price:'85 ₽',  val:1000 },
+    { amount:'5 100 000', price:'459 ₽', val:5100 },
+    { amount:'10 300 000', price:'899 ₽', val:10300 },
+    { amount:'18 720 000', price:'1 599 ₽', val:18720 },
+    { amount:'52 500 000', price:'4 590 ₽', val:52500 },
+    { amount:'76 000 000', price:'6 790 ₽', val:76000 }
+  ];
+
+  const DIAMOND_PACKS = [
+    { amount:'100 💎', price:'99 ₽' },
+    { amount:'500 💎', price:'399 ₽' },
+    { amount:'1 000 💎', price:'699 ₽' },
+    { amount:'5 000 💎', price:'2 990 ₽' },
+    { amount:'10 000 💎', price:'5 490 ₽' },
+    { amount:'50 000 💎', price:'24 990 ₽' }
+  ];
+
+  function showMsg(t) {
+    const m = document.getElementById('msg');
+    m.textContent = t;
+    setTimeout(() => { if (m.textContent === t) m.textContent = ''; }, 2500);
+  }
+
+  function switchTab(tab) {
+    currentTab = tab;
+    document.getElementById('tabCoins').classList.toggle('active', tab === 'coins');
+    document.getElementById('tabDiamonds').classList.toggle('active', tab === 'diamonds');
+    render();
+  }
+
+  function render() {
+    const valEl = document.getElementById('balValue');
+    const lblEl = document.getElementById('balLabel');
+    const grid = document.getElementById('packsGrid');
+
+    if (currentTab === 'coins') {
+      lblEl.textContent = 'Остаток золотых монет';
+      valEl.textContent = coins.toLocaleString('ru-RU');
+      grid.innerHTML = COIN_PACKS.map(p => `
+        <div class="pack" onclick="showMsg('Пакет ${p.amount} — оплата скоро')">
+          <div class="pack-top">
+            <div class="pack-coin">🪙</div>
+            <div class="pack-amount">${p.amount}</div>
+          </div>
+          <div class="pack-price">${p.price}</div>
+        </div>
+      `).join('');
+    } else {
+      lblEl.textContent = 'Остаток бриллиантов';
+      valEl.textContent = diamonds.toLocaleString('ru-RU');
+      grid.innerHTML = DIAMOND_PACKS.map(p => `
+        <div class="pack" onclick="showMsg('Пакет ${p.amount} — оплата скоро')">
+          <div class="pack-top">
+            <div class="pack-coin">💎</div>
+            <div class="pack-amount">${p.amount}</div>
+          </div>
+          <div class="pack-price">${p.price}</div>
+        </div>
+      `).join('');
+    }
+  }
+
+  async function init() {
+    const raw = localStorage.getItem("sb-azzjxbwbsvfufgjwkwuj-auth-token");
+    if (!raw) {
+      document.getElementById('balValue').textContent = 'Войдите';
+      render();
+      return;
+    }
+
+    try {
+      const session = JSON.parse(raw);
+      const token = session.access_token;
+      const userId = session.user.id;
+
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/wallets?user_id=eq.${userId}&select=coins,diamonds`, {
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${token}`
+        }
+      });
+      const data = await res.json();
+      if (data[0]) {
+        coins = data[0].coins || 0;
+        diamonds = data[0].diamonds || 0;
+      }
+    } catch (e) {}
+
+    render();
+  }
+
+  init();
+</script>
+</body>
+</html>
