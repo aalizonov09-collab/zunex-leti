@@ -186,7 +186,7 @@
 
 <script>
   const SUPABASE_URL = 'https://azzjxbwbsvfufgjwkwuj.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_NWz5jy3Z1YOeZaDQJxWdUw_d8A2Hz-x';
+  const SUPABASE_KEY = 'sb_publishable_NWz5jy3ZlYOeZaDQJxWdUw_d8A2Hz-x';
   const STORAGE_KEY = "sb-azzjxbwbsvfufgjwkwuj-auth-token";
 
   let mode = "login";
@@ -222,7 +222,7 @@
       const data = await res.json();
 
       if (!res.ok) {
-        msg.textContent = data.msg || data.error_description || "Ошибка входа";
+        msg.textContent = data.msg || data.error_description || data.message || "Ошибка входа";
         return;
       }
       if (data.access_token) {
