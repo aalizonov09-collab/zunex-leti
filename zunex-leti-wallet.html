@@ -176,12 +176,16 @@
           Authorization: `Bearer ${token}`
         }
       });
-      const data = await res.json();
-      if (data[0]) {
-        coins = data[0].coins || 0;
-        diamonds = data[0].diamonds || 0;
-      }
-    } catch (e) {}
+        const data = await res.json();
+  if (data[0]) {
+    coins = data[0].coins || 0;
+    diamonds = data[0].diamonds || 0;
+  } else {
+    document.getElementById('msg').textContent = 'D1: ' + res.status + ' ' + JSON.stringify(data);
+  }
+} catch (e) {
+  document.getElementById('msg').textContent = 'D2: ' + e.message;
+}
 
     render();
   }
