@@ -288,7 +288,43 @@ document.getElementById("myNickHeader").textContent = rows[0].nickname || "Др�
   }
 
   async function saveProfile() {
-    const nickname = document.getElementById("nickname").value.trim();
+  const nickname = document.getElementById("nickname").value.trim();
+  const city = document.getElementById("city").value.trim();
+  const msg = document.getElementById("profileMsg");
+  if (!nickname) { msg.textContent = "Введи никнейм"; return; }
+
+  const userId = session.user.id;
+  const headers = authHeaders();
+
+  try {
+    const check = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${userId}&select=id`, { headers });
+    const exists = await check.json();
+
+    let res;
+    if (exists.length > 0) {
+      res = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${userId}`, {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({ nickname, city })
+      });
+    } else {
+      res = await fetch(`${SUPABASE_URL}/rest/v1/profiles`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ id: userId, nickname, city })
+      });
+    }
+
+    if (!res.ok) {
+      msg.textContent = "Ошибка сохранения: " + await res.text();
+      return;
+    }
+    msg.style.color = "#00e5ff";
+    msg.textContent = "Сохранено!";
+  } catch (e) {
+    msg.textContent = "Ошибка сети";
+  }
+}
     const city = document.getElementById("city").value.trim();
     const msg = document.getElementById("profileMsg");
     if (!nickname) { msg.textContent = "Введи никнейм"; return; }
