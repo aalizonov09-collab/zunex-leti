@@ -243,14 +243,15 @@
       walletCoins = 1000;
     } else {
       walletCoins = rows[0].coins;
+walletDiamonds = rows[0].diamonds || 0;
     }
   }
 
   function updateWalletUI() {
-    document.getElementById("walletCoins").textContent = `🪙 ${walletCoins} монет`;
-    const badge = document.getElementById("vipActiveBadge");
-    const status = document.getElementById("vipStatus");
-    const buyBtn = document.getElementById("buyVipBtn");
+  document.getElementById("walletCoins").textContent = `🪙 ${walletCoins} монет • 💎 ${walletDiamonds || 0}`;
+  const badge = document.getElementById("vipActiveBadge");
+  const status = document.getElementById("vipStatus");
+  const buyBtn = document.getElementById("buyVipBtn");
 
     if (isVip) {
       badge.classList.remove("hidden");
