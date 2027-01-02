@@ -87,19 +87,33 @@
     token = s.access_token;
     userId = s.user.id;
 
-    const res = await fetch(`${URL_DB}/rest/v1/wallets?user_id=eq.${userId}&select=coins`, {
-      headers: { apikey: KEY_DB, Authorization: `Bearer ${token}` }
+    const headers = { apikey: KEY_DB, Authorization: `Bearer ${token}` };
+    try {
+      await rpc('ensure_wallet');
+      const res = await fetch(`${URL_DB}/rest/v1/wallets?user_id=eq.${userId}&select=coins`, { headers });
+      const data = await res.json();
+      bal = data[0].coins;
+      balanceEl.textContent = `🪙 ${bal} монет`;
+      const pRes = await fetch(`${URL_DB}/rest/v1/profiles?id=eq.${userId}&select=is_vip`, { headers });
+      const prof = await pRes.json();
+      if (prof[0] && prof[0].is_vip) vipEl.textContent = 'VIP: золотой 👑';
+      render();
+    } catch (e) {
+      balanceEl.textContent = '🪙 —';
+      msg('Ошибка: ' + e.message + '. Попробуйте выйти и войти снова.');
+    }
+  }
+
+  async function rpc(name, args) {
+    const res = await fetch(`${URL_DB}/rest/v1/rpc/${name}`, {
+      method: 'POST',
+      headers: { apikey: KEY_DB, Authorization: `Bearer ${token}`, 'Content-Type':'application/json' },
+      body: JSON.stringify(args || {})
     });
-    const data = await res.json();
-    if (!data || !data[0]) {
-  msg('DEBUG: ' + JSON.stringify(data));
-  bal = 0;
-} else {
-  bal = data[0].coins;
-}
-balanceEl.textContent = `🪙 ${bal} монет`;
-    balanceEl.textContent = `🪙 ${bal} монет`;
-    render();
+    const text = await res.text();
+    const data = text ? JSON.parse(text) : null;
+    if (!res.ok) throw new Error((data && data.message) || ('HTTP ' + res.status));
+    return data;
   }
 
   function render() {
@@ -112,35 +126,24 @@ balanceEl.textContent = `🪙 ${bal} монет`;
     `).join('');
   }
 
-  async function sendGift(id, price) {
+  async function sendGift(id) {
     if (!token) return msg('Сначала войдите.');
-    if (bal < price) return msg('Недостаточно монет!');
-    const newBal = bal - price;
-    const res = await fetch(`${URL_DB}/rest/v1/wallets?user_id=eq.${userId}`, {
-      method: 'PATCH',
-      headers: { apikey: KEY_DB, Authorization: `Bearer ${token}`, 'Content-Type':'application/json' },
-      body: JSON.stringify({ coins: newBal })
-    });
-    if (!res.ok) return msg('Ошибка базы');
-    bal = newBal;
-    balanceEl.textContent = `🪙 ${bal} монет`;
-    msg('Подарок отправлен! 🎉', true);
+    try {
+      bal = await rpc('send_gift', { p_gift: id });
+      balanceEl.textContent = `🪙 ${bal} монет`;
+      msg('Подарок отправлен! 🎉', true);
+    } catch (e) { msg(e.message); }
   }
 
   document.getElementById('buyCoinsBtn').onclick = () => msg('Пополнение позже.');
   document.getElementById('buyVipBtn').onclick = async () => {
     if (!token) return msg('Войдите.');
-    if (bal < 1000) return msg('Нужно 1000 монет.');
-    const newBal = bal - 1000;
-    await fetch(`${URL_DB}/rest/v1/wallets?user_id=eq.${userId}`, {
-      method:'PATCH',
-      headers:{ apikey:KEY_DB, Authorization:`Bearer ${token}`, 'Content-Type':'application/json' },
-      body: JSON.stringify({ coins:newBal })
-    });
-    bal = newBal;
-    balanceEl.textContent = `🪙 ${bal} монет`;
-    vipEl.textContent = 'VIP: золотой 👑';
-    msg('VIP активирован! 👑', true);
+    try {
+      bal = await rpc('buy_vip');
+      balanceEl.textContent = `🪙 ${bal} монет`;
+      vipEl.textContent = 'VIP: золотой 👑';
+      msg('VIP активирован! 👑', true);
+    } catch (e) { msg(e.message); }
   };
 
   init();

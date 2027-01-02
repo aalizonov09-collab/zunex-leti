@@ -246,24 +246,24 @@
     };
   }
 
-  async function ensureWallet() {
-    const userId = session.user.id;
-    const headers = authHeaders();
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/wallets?user_id=eq.${userId}&select=coins,diamonds`, { headers });
-    const rows = await res.json();
+  async function rpc(name, args) {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify(args || {})
+    });
+    const text = await res.text();
+    const data = text ? JSON.parse(text) : null;
+    if (!res.ok) throw new Error((data && data.message) || ("HTTP " + res.status));
+    return data;
+  }
 
-    if (!rows.length) {
-      await fetch(`${SUPABASE_URL}/rest/v1/wallets`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({ user_id: userId, coins: 1000, diamonds: 0 })
-      });
-      walletCoins = 1000;
-      walletDiamonds = 0;
-    } else {
-      walletCoins = rows[0].coins || 0;
-      walletDiamonds = rows[0].diamonds || 0;
-    }
+  async function ensureWallet() {
+    await rpc("ensure_wallet");
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/wallets?user_id=eq.${session.user.id}&select=coins,diamonds`, { headers: authHeaders() });
+    const rows = await res.json();
+    walletCoins = (rows[0] && rows[0].coins) || 0;
+    walletDiamonds = (rows[0] && rows[0].diamonds) || 0;
   }
 
   function updateWalletUI() {
@@ -314,7 +314,9 @@
 
       await ensureWallet();
       updateWalletUI();
-    } catch (e) {}
+    } catch (e) {
+      document.getElementById("profileMsg").textContent = "Ошибка загрузки: " + e.message;
+    }
   }
 
   async function saveProfile() {
@@ -354,26 +356,8 @@
       return;
     }
 
-    const userId = session.user.id;
-    const headers = authHeaders();
-    const newBalance = walletCoins - 1000;
-
     try {
-      const wRes = await fetch(`${SUPABASE_URL}/rest/v1/wallets?user_id=eq.${userId}`, {
-        method: "PATCH",
-        headers,
-        body: JSON.stringify({ coins: newBalance })
-      });
-      if (!wRes.ok) throw new Error(await wRes.text());
-
-      const pRes = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${userId}`, {
-        method: "PATCH",
-        headers,
-        body: JSON.stringify({ is_vip: true })
-      });
-      if (!pRes.ok) throw new Error(await pRes.text());
-
-      walletCoins = newBalance;
+      walletCoins = await rpc("buy_vip");
       isVip = true;
       updateWalletUI();
       msg.style.color = "#fbbf24";
