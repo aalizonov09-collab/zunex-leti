@@ -11,7 +11,7 @@
     font-family:-apple-system, "Segoe UI", Roboto, sans-serif;
     min-height:100dvh;
     display:flex; align-items:center; justify-content:center;
-    padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+    padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
   }
   body::before {
     content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
@@ -24,75 +24,112 @@
     padding:26px 20px; border-radius:24px;
     border:1px solid rgba(155,0,255,.45);
     background:linear-gradient(135deg, rgba(25,0,50,.9), rgba(0,15,45,.9));
-    box-shadow:0 0 28px rgba(155,0,255,.3), inset 0 0 22px rgba(0,120,255,.15);
+    box-shadow:0 0 28px rgba(155,0,255,.2);
   }
   .logo {
-    text-align:center; font-size:24px; font-weight:800; letter-spacing:2px; margin-bottom:18px;
+    font-size:22px; font-weight:800; letter-spacing:1px; text-align:center; margin-bottom:18px;
     background:linear-gradient(90deg,#9b00ff,#00a2ff);
     -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    text-shadow:0 0 18px rgba(155,0,255,.5);
   }
-  .tabs { display:flex; gap:10px; margin-bottom:18px; }
+  .tabs { display:flex; gap:8px; margin-bottom:16px; }
   .tab {
-    flex:1; padding:12px; border-radius:12px; text-align:center; font-weight:700; cursor:pointer;
-    border:1px solid rgba(155,0,255,.45); background:rgba(0,0,0,.35); color:#b9b9d6;
+    flex:1; text-align:center; padding:12px 8px; border-radius:14px;
+    font-size:14px; font-weight:700; cursor:pointer;
+    border:1px solid rgba(155,0,255,.35); color:#cfcfe8;
+    background:rgba(20,0,40,.4);
   }
   .tab.active {
-    background:linear-gradient(135deg,#9b00ff,#00a2ff); color:#fff;
-    box-shadow:0 0 14px rgba(155,0,255,.5);
+    background:linear-gradient(90deg,#9b00ff,#00a2ff);
+    color:#fff; border-color:transparent;
+    box-shadow:0 0 16px rgba(155,0,255,.45);
   }
   input {
-    width:100%; padding:14px; margin-bottom:12px; border-radius:14px;
-    border:1px solid rgba(0,162,255,.5);
-    background:rgba(0,15,35,.85); color:#fff; font-size:15px; outline:none;
+    width:100%; padding:14px 12px; margin-bottom:12px;
+    border-radius:14px; border:1px solid rgba(155,0,255,.4);
+    background:rgba(8,4,20,.75); color:#fff; font-size:15px; outline:none;
   }
+  input:focus { border-color:#00a2ff; box-shadow:0 0 12px rgba(0,162,255,.3); }
   .btn {
-    width:100%; padding:15px; border-radius:14px; border:none; font-weight:800; font-size:16px;
-    background:linear-gradient(135deg,#9b00ff,#00a2ff); color:#fff; cursor:pointer;
-    box-shadow:0 0 18px rgba(155,0,255,.55);
+    width:100%; padding:15px; border:none; border-radius:14px;
+    font-size:16px; font-weight:800; color:#fff; cursor:pointer;
+    background:linear-gradient(90deg,#9b00ff,#00a2ff);
+    box-shadow:0 0 18px rgba(155,0,255,.4);
+    margin-bottom:10px;
   }
   .btn:active { transform:scale(.98); }
-  .vip-btn {
-    margin-top:10px;
-    background:linear-gradient(135deg,#3a2a00,#8a6b00);
-    border:1px solid #ffd700; color:#ffd700;
-    box-shadow:0 0 14px rgba(255,215,0,.35);
+  .btn.vip-btn {
+    background:linear-gradient(90deg,#b8860b,#ffd700,#b8860b);
+    color:#1a1300; box-shadow:0 0 18px rgba(255,215,0,.35);
   }
-  .voice-btn {
-    margin-top:10px;
-    background:linear-gradient(135deg,#6b21a8,#1d4ed8);
-    border:1px solid #a855f7; color:#fff;
-    box-shadow:0 0 14px rgba(168,85,247,.45);
+  .btn.voice-btn {
+    background:linear-gradient(90deg,#4b00b5,#0055ff);
   }
+  .msg { text-align:center; font-size:13px; color:#ff6b9d; margin-top:8px; min-height:18px; }
+  .hidden { display:none; }
   .wallet-box {
-    margin-bottom:14px;
-    padding:14px;
-    border-radius:16px;
-    border:1px solid rgba(251,191,36,.55);
-    background:linear-gradient(135deg, rgba(40,30,0,.85), rgba(15,10,0,.9));
-    box-shadow:0 0 16px rgba(251,191,36,.25);
-    text-align:center;
+    background:linear-gradient(135deg, rgba(40,28,10,.9), rgba(20,15,5,.9));
+    border:1px solid rgba(255,215,0,.55);
+    border-radius:16px; padding:16px; text-align:center;
+    margin-bottom:14px; box-shadow:0 0 20px rgba(255,215,0,.18);
   }
-  .wallet-coins {
-    font-size:22px; font-weight:800; color:#fbbf24;
-    text-shadow:0 0 10px rgba(251,191,36,.6);
-  }
-  .wallet-status {
-    margin-top:6px; font-size:13px; color:#e2e8f0;
-  }
+  .wallet-coins { font-size:20px; font-weight:800; color:#ffd700; }
+  .wallet-status { margin-top:6px; font-size:13px; color:#e2e8f0; }
   .vip-active {
     display:inline-block; margin-top:6px; padding:3px 10px; border-radius:999px;
-    border:1px solid #fbbf24; color:#fbbf24; font-size:12px; font-weight:800;
-    box-shadow:0 0 10px rgba(251,191,36,.5);
+    border:1px solid #ffd700; color:#ffd700; font-size:12px; font-weight:800;
+    box-shadow:0 0 10px rgba(255,215,0,.4);
   }
-  .msg { text-align:center; font-size:13px; color:#ff6b9d; margin-top:10px; min-height:18px; }
-  .hidden { display:none; }
+  .profile-block {
+    background:linear-gradient(135deg, rgba(40,20,80,.9), rgba(10,20,50,.9));
+    border:1px solid rgba(155,0,255,.55);
+    border-radius:16px; padding:16px 12px; text-align:center;
+    margin-bottom:14px; box-shadow:0 0 18px rgba(155,0,255,.25);
+  }
+  .avatar {
+    width:72px; height:72px; margin:0 auto 10px; border-radius:50%;
+    background:linear-gradient(135deg,#9b00ff,#00a2ff);
+    display:flex; align-items:center; justify-content:center; font-size:34px;
+    border:2px solid #ffd700; box-shadow:0 0 14px rgba(255,215,0,.4);
+  }
+  .nick { font-size:20px; font-weight:800; }
+  .uid { font-size:12px; color:#a8a8c8; margin-top:4px; }
+  .svip-line {
+    margin-top:8px; display:inline-block; padding:4px 12px; border-radius:999px;
+    background:rgba(255,215,0,.15); border:1px solid #ffd700;
+    color:#ffd700; font-size:12px; font-weight:800;
+  }
+  .stats {
+    display:flex; justify-content:space-around;
+    margin-top:14px; padding-top:12px;
+    border-top:1px solid rgba(255,255,255,.12);
+  }
+  .stat-num { font-weight:800; }
+  .stat-label { font-size:11px; color:#999; }
+  .four-grid {
+    display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px;
+  }
+  .four-item {
+    background:rgba(20,14,40,.8); border:1px solid rgba(138,43,226,.45);
+    border-radius:14px; padding:10px 4px; text-align:center;
+  }
+  .four-icon { font-size:24px; }
+  .four-label { font-size:11px; color:#d7d7ff; margin-top:4px; }
+  .menu-item {
+    display:flex; justify-content:space-between; align-items:center;
+    background:rgba(20,14,40,.75);
+    border:1px solid rgba(138,43,226,.35);
+    border-radius:12px; padding:12px 14px; margin-bottom:8px;
+    font-size:14px; color:#e6e6ff;
+  }
+  .menu-item span:last-child { color:#888; }
 </style>
 </head>
 <body>
 <div class="card">
   <div class="logo">ZUNEX LETI</div>
 
-  <!-- Экран входа/регистрации -->
+  <!-- ЭКРАН ВХОДА -->
   <div id="authView">
     <div class="tabs">
       <div class="tab active" id="tabLogin" onclick="switchTab('login')">Вход</div>
@@ -104,78 +141,58 @@
     <div class="msg" id="authMsg"></div>
   </div>
 
-  <!-- Экран профиля -->
+  <!-- ЭКРАН ПРОФИЛЯ -->
   <div id="profileView" class="hidden">
-    <div style="background:linear-gradient(135deg,rgba(40,20,80,.9),rgba(10,20,50,.9)); border:1px solid rgba(155,0,255,.55); border-radius:16px; padding:16px 12px; text-align:center; margin-bottom:14px; box-shadow:0 0 18px rgba(155,0,255,.25);">
-  <div style="width:72px; height:72px; margin:0 auto 10px; border-radius:50%; background:linear-gradient(135deg,#9b00ff,#00a2ff); display:flex; align-items:center; justify-content:center; font-size:34px; border:2px solid #ffd700; box-shadow:0 0 14px rgba(255,215,0,.4);">👤</div>
-  <div id="myNickHeader" style="font-size:20px; font-weight:800; color:#fff;">Furkat & Mira</div>
-  <div style="font-size:12px; color:#a8a8c8; margin-top:4px;">ID: 652872-7107</div>
-<div id="svipBadgeLine" style="margin-top:8px; display:inline-block; padding:4px 12px; border-radius:999px; background:rgba(255,215,0,.15); border:1px solid #ffd700; color:#ffd700; font-size:12px; font-weight:800;">SVIP5 • 120 000 очков • 👑 Аристократия IV</div>
-  <div style="display:flex; justify-content:space-around; margin-top:14px; padding-top:12px; border-top:1px solid rgba(255,255,255,.12);">
-    <div><div style="font-weight:800; color:#fff;">0</div><div style="font-size:11px; color:#999;">Следовать</div></div>
-    <div><div style="font-weight:800; color:#fff;">0</div><div style="font-size:11px; color:#999;">Фанаты</div></div>
-    <div><div style="font-weight:800; color:#fff;">0</div><div style="font-size:11px; color:#999;">Посетители</div></div>
-  </div>
-<div style="display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px;">
-  <div style="background:rgba(20,14,40,.8); border:1px solid rgba(138,43,226,.45); border-radius:14px; padding:10px 4px; text-align:center;">
-    <div style="font-size:24px;">✅</div>
-    <div style="font-size:11px; color:#d7d7ff; margin-top:4px;">Задача</div>
-  </div>
-  <div style="background:rgba(20,14,40,.8); border:1px solid rgba(138,43,226,.45); border-radius:14px; padding:10px 4px; text-align:center;">
-    <div style="font-size:24px;">💜</div>
-    <div style="font-size:11px; color:#d7d7ff; margin-top:4px;">Степень</div>
-  </div>
-  <div style="background:rgba(20,14,40,.8); border:1px solid rgba(138,43,226,.45); border-radius:14px; padding:10px 4px; text-align:center;">
-    <div style="font-size:24px;">🛍️</div>
-    <div style="font-size:11px; color:#d7d7ff; margin-top:4px;">Магазин</div>
-  </div>
-  <div style="background:rgba(20,14,40,.8); border:1px solid rgba(138,43,226,.45); border-radius:14px; padding:10px 4px; text-align:center;">
-    <div style="font-size:24px;">🛡️</div>
-    <div style="font-size:11px; color:#d7d7ff; margin-top:4px;">Стена Чести</div>
-  </div>
-</div>
-</div><div class="wallet-box">
-      <div class="wallet-coins" id="walletCoins">🪙 0 монет</div>
+    <div class="profile-block">
+      <div class="avatar">👤</div>
+      <div class="nick" id="myNickHeader">Furkat & Mira</div>
+      <div class="uid">ID: 652872-7107</div>
+      <div class="svip-line" id="svipBadgeLine">Загрузка...</div>
+      <div class="stats">
+        <div><div class="stat-num">0</div><div class="stat-label">Следовать</div></div>
+        <div><div class="stat-num">0</div><div class="stat-label">Фанаты</div></div>
+        <div><div class="stat-num">0</div><div class="stat-label">Посетители</div></div>
+      </div>
+    </div>
+
+    <div class="four-grid">
+      <div class="four-item"><div class="four-icon">✅</div><div class="four-label">Задача</div></div>
+      <div class="four-item"><div class="four-icon">💜</div><div class="four-label">Степень</div></div>
+      <div class="four-item"><div class="four-icon">🛍️</div><div class="four-label">Магазин</div></div>
+      <div class="four-item"><div class="four-icon">🛡️</div><div class="four-label">Стена Чести</div></div>
+    </div>
+
+    <div class="wallet-box">
+      <div class="wallet-coins" id="walletCoins">🪙 0 монет • 💎 0</div>
       <div class="wallet-status" id="vipStatus">VIP: обычный</div>
-      <div id="vipActiveBadge" class="vip-active hidden">👑 ЗОЛОТОЙ VIP</div>
-   <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
-  <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(20,14,40,.75); border:1px solid rgba(138,43,226,.35); border-radius:12px; padding:12px 14px;">
-    <span style="font-size:14px; color:#e6e6ff;">✉️ Пригласить друзей</span>
-    <span style="color:#888;">›</span>
-  </div>
-  <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(20,14,40,.75); border:1px solid rgba(138,43,226,.35); border-radius:12px; padding:12px 14px;">
-    <span style="font-size:14px; color:#e6e6ff;">👑 Семья</span>
-    <span style="color:#888;">›</span>
-  </div>
-  <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(20,14,40,.75); border:1px solid rgba(138,43,226,.35); border-radius:12px; padding:12px 14px;">
-    <span style="font-size:14px; color:#e6e6ff;">🎮 Уровень игры</span>
-    <span style="color:#888;">›</span>
-  </div>
-  <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(20,14,40,.75); border:1px solid rgba(138,43,226,.35); border-radius:12px; padding:12px 14px;">
-    <span style="font-size:14px; color:#e6e6ff;">🏠 Официальная комната</span>
-    <span style="color:#888;">›</span>
-  </div>
-</div> </div>
+      <div class="vip-active hidden" id="vipActiveBadge">👑 ЗОЛОТОЙ VIP</div>
+    </div>
+
+    <div class="menu-item"><span>✉️ Пригласить друзей</span><span>›</span></div>
+    <div class="menu-item"><span>👑 Семья</span><span>›</span></div>
+    <div class="menu-item"><span>🎮 Уровень игры</span><span>›</span></div>
+    <div class="menu-item"><span>🏠 Официальная комната</span><span>›</span></div>
 
     <input id="nickname" placeholder="Твой никнейм" maxlength="24">
     <input id="city" placeholder="Город" maxlength="40">
     <button class="btn" onclick="saveProfile()">Сохранить профиль</button>
     <button class="btn vip-btn" id="buyVipBtn" onclick="activateVip()">👑 Купить VIP за 1000 🪙</button>
-    <button class="btn voice-btn" onclick="location.href='zunex-leti-voice.html'">🎤 Голосовые комнаты</button>
-    <button class="btn vip-btn" id="goHomeBtn" onclick="location.href='index.html'">На главную →</button>
-    <button class="btn" style="margin-top:10px;background:#1a1a2e;box-shadow:none" onclick="logout()">Выйти</button>
+    <button class="btn voice-btn" onclick="location.href='zunex-leti-voice.html'">🎙️ Голосовые комнаты</button>
+    <button class="btn" onclick="location.href='index.html'">На главную →</button>
+    <button class="btn" style="background:#1a1a2e; box-shadow:none;" onclick="logout()">Выйти</button>
     <div class="msg" id="profileMsg"></div>
   </div>
 </div>
 
 <script>
-  const SUPABASE_URL = "https://azzjxbwbsvfufgjwkwuj.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_NWz5jy3ZlYOeZaDQJxWdUw_d8A2Hz-x";
+  const SUPABASE_URL = 'https://azzjxbwbsvfufgjwkwuj.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_NWz5jy3Z1YOeZaDQJxWdUw_d8A2Hz-x';
   const STORAGE_KEY = "sb-azzjxbwbsvfufgjwkwuj-auth-token";
 
   let mode = "login";
   let session = null;
-  let walletCoins = 1000;
+  let walletCoins = 0;
+  let walletDiamonds = 0;
   let isVip = false;
 
   function switchTab(m) {
@@ -203,6 +220,7 @@
         body: JSON.stringify({ email, password })
       });
       const data = await res.json();
+
       if (!res.ok) {
         msg.textContent = data.msg || data.error_description || "Ошибка входа";
         return;
@@ -231,28 +249,28 @@
   async function ensureWallet() {
     const userId = session.user.id;
     const headers = authHeaders();
-
-    // Кошелёк
     const res = await fetch(`${SUPABASE_URL}/rest/v1/wallets?user_id=eq.${userId}&select=coins,diamonds`, { headers });
     const rows = await res.json();
+
     if (!rows.length) {
       await fetch(`${SUPABASE_URL}/rest/v1/wallets`, {
         method: "POST",
         headers,
-        body: JSON.stringify({ user_id: userId, coins: 1000 })
+        body: JSON.stringify({ user_id: userId, coins: 1000, diamonds: 0 })
       });
       walletCoins = 1000;
+      walletDiamonds = 0;
     } else {
-      walletCoins = rows[0].coins;
-walletDiamonds = rows[0].diamonds || 0;
+      walletCoins = rows[0].coins || 0;
+      walletDiamonds = rows[0].diamonds || 0;
     }
   }
 
   function updateWalletUI() {
-  document.getElementById("walletCoins").textContent = `🪙 ${walletCoins} монет • 💎 ${walletDiamonds || 0}`;
-  const badge = document.getElementById("vipActiveBadge");
-  const status = document.getElementById("vipStatus");
-  const buyBtn = document.getElementById("buyVipBtn");
+    document.getElementById("walletCoins").textContent = `🪙 ${walletCoins} монет • 💎 ${walletDiamonds}`;
+    const badge = document.getElementById("vipActiveBadge");
+    const status = document.getElementById("vipStatus");
+    const buyBtn = document.getElementById("buyVipBtn");
 
     if (isVip) {
       badge.classList.remove("hidden");
@@ -274,12 +292,24 @@ walletDiamonds = rows[0].diamonds || 0;
       const headers = authHeaders();
 
       const res = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${userId}&select=nickname,city,is_vip,svip_level,svip_points,aristo_level`, { headers });
-const rows = await res.json();
-if (rows[0]) {
+      const rows = await res.json();
+
+      if (rows[0]) {
         document.getElementById("nickname").value = rows[0].nickname || "";
         document.getElementById("city").value = rows[0].city || "";
         isVip = !!rows[0].is_vip;
-document.getElementById("myNickHeader").textContent = rows[0].nickname || "Друг";
+
+        document.getElementById("myNickHeader").textContent = rows[0].nickname || "Друг";
+
+        const svLv = rows[0].svip_level || 0;
+        const svPt = rows[0].svip_points || 0;
+        const arLv = rows[0].aristo_level || 0;
+        const arNames = ["", "Виконт", "Граф", "Маркиз", "Князь", "Король", "Император", "Суверенный", "Всеведущий"];
+        const arRoman = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
+        let parts = [];
+        if (svLv > 0) parts.push("SVIP" + svLv + " • " + svPt + " очков");
+        if (arLv > 0) parts.push("👑 " + (arNames[arLv] || "") + " " + (arRoman[arLv] || ""));
+        document.getElementById("svipBadgeLine").textContent = parts.length ? parts.join(" • ") : "Без статуса";
       }
 
       await ensureWallet();
@@ -288,43 +318,7 @@ document.getElementById("myNickHeader").textContent = rows[0].nickname || "Др�
   }
 
   async function saveProfile() {
-  const nickname = document.getElementById("nickname").value.trim();
-  const city = document.getElementById("city").value.trim();
-  const msg = document.getElementById("profileMsg");
-  if (!nickname) { msg.textContent = "Введи никнейм"; return; }
-
-  const userId = session.user.id;
-  const headers = authHeaders();
-
-  try {
-    const check = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${userId}&select=id`, { headers });
-    const exists = await check.json();
-
-    let res;
-    if (exists.length > 0) {
-      res = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${userId}`, {
-        method: "PATCH",
-        headers,
-        body: JSON.stringify({ nickname, city })
-      });
-    } else {
-      res = await fetch(`${SUPABASE_URL}/rest/v1/profiles`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({ id: userId, nickname, city })
-      });
-    }
-
-    if (!res.ok) {
-      msg.textContent = "Ошибка сохранения: " + await res.text();
-      return;
-    }
-    msg.style.color = "#00e5ff";
-    msg.textContent = "Сохранено!";
-  } catch (e) {
-    msg.textContent = "Ошибка сети";
-  }
-}
+    const nickname = document.getElementById("nickname").value.trim();
     const city = document.getElementById("city").value.trim();
     const msg = document.getElementById("profileMsg");
     if (!nickname) { msg.textContent = "Введи никнейм"; return; }
@@ -333,23 +327,11 @@ document.getElementById("myNickHeader").textContent = rows[0].nickname || "Др�
     const headers = authHeaders();
 
     try {
-      const check = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${userId}&select=id`, { headers });
-      const exists = await check.json();
-
-      let res;
-      if (exists.length > 0) {
-        res = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${userId}`, {
-          method: "PATCH",
-          headers,
-          body: JSON.stringify({ nickname, city })
-        });
-      } else {
-        res = await fetch(`${SUPABASE_URL}/rest/v1/profiles`, {
-          method: "POST",
-          headers,
-          body: JSON.stringify({ id: userId, nickname, city })
-        });
-      }
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${userId}`, {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({ nickname, city })
+      });
 
       if (!res.ok) {
         msg.textContent = "Ошибка сохранения: " + await res.text();
@@ -357,6 +339,7 @@ document.getElementById("myNickHeader").textContent = rows[0].nickname || "Др�
       }
       msg.style.color = "#00e5ff";
       msg.textContent = "Сохранено!";
+      document.getElementById("myNickHeader").textContent = nickname;
     } catch (e) {
       msg.textContent = "Ошибка сети";
     }
@@ -374,20 +357,19 @@ document.getElementById("myNickHeader").textContent = rows[0].nickname || "Др�
     const userId = session.user.id;
     const headers = authHeaders();
     const newBalance = walletCoins - 1000;
-    const until = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
 
     try {
       const wRes = await fetch(`${SUPABASE_URL}/rest/v1/wallets?user_id=eq.${userId}`, {
         method: "PATCH",
         headers,
-        body: JSON.stringify({ coins: newBalance, updated_at: new Date().toISOString() })
+        body: JSON.stringify({ coins: newBalance })
       });
       if (!wRes.ok) throw new Error(await wRes.text());
 
       const pRes = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${userId}`, {
         method: "PATCH",
         headers,
-        body: JSON.stringify({ is_vip: true, vip_until: until })
+        body: JSON.stringify({ is_vip: true })
       });
       if (!pRes.ok) throw new Error(await pRes.text());
 
@@ -395,7 +377,7 @@ document.getElementById("myNickHeader").textContent = rows[0].nickname || "Др�
       isVip = true;
       updateWalletUI();
       msg.style.color = "#fbbf24";
-      msg.textContent = "👑 VIP активирован на 30 дней!";
+      msg.textContent = "👑 VIP активирован!";
     } catch (e) {
       msg.style.color = "#ff6b9d";
       msg.textContent = "Ошибка VIP: " + e.message;
